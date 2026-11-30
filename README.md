@@ -2,7 +2,22 @@
 
 Versão **sanitizada e melhorada** do software oficial **Attack Shark Driver v4 3.2.20** (teclado magnético R98 HE), sem perder nenhuma função do driver.
 
-> Este repositório **não contém binários do fabricante**. Ele guarda a *receita*: scripts que pegam o instalador **original** (que você baixa do fabricante) e geram o instalador sanitizado, além da documentação de cada mudança.
+## Download
+
+**[⬇ Baixar a versão mais recente (Releases)](https://github.com/alazter/AttackShark_R98HE_REMIX/releases/latest)**
+
+| Arquivo | SHA-256 |
+|---|---|
+| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (149,2 MB) | `76ba8e954ea132ce9ee19cc7ea36d827cf62a097c014c66158406d1192f7047b` |
+
+Instala em `%LOCALAPPDATA%\Programs\Attack Shark Driver v4`, só para o seu usuário e sem administrador. Requer Windows 10/11 64-bit. O instalador não é assinado, então o SmartScreen pode avisar (*Mais informações → Executar assim mesmo*).
+
+Para conferir o arquivo baixado:
+```powershell
+Get-FileHash .\AttackShark_v4_setup_3.2.20_sanitizado.exe -Algorithm SHA256
+```
+
+> O código-fonte deste repositório **não contém binários do fabricante**. Ele guarda a *receita*: scripts que pegam o instalador **original** e geram o instalador sanitizado, além da documentação de cada mudança. O instalador pronto fica só nas [Releases](https://github.com/alazter/AttackShark_R98HE_REMIX/releases), e você também pode gerá-lo sozinho (veja abaixo).
 
 ## O que muda em relação ao original
 
@@ -25,7 +40,9 @@ Versão **sanitizada e melhorada** do software oficial **Attack Shark Driver v4 
 
 Detalhes de cada alteração e o motivo: [RELATORIO_SANITIZACAO.md](RELATORIO_SANITIZACAO.md). Hashes de todos os arquivos alterados: [MANIFESTO_ARQUIVOS.md](MANIFESTO_ARQUIVOS.md).
 
-## Como gerar o instalador
+## Como gerar o instalador (opcional)
+
+Para não depender do arquivo da release, gere o instalador a partir do original do fabricante. A partir do mesmo original, os arquivos gerados saem idênticos aos da release.
 
 Pré-requisitos no `PATH`: **Node.js ≥ 20** (com npm), **7-Zip** (`7z`) e **NSIS** (`makensis`).
 
@@ -64,4 +81,4 @@ A build é reproduzível: a partir do mesmo original, os arquivos gerados saem i
 - A **atualização de firmware** baixa o arquivo por HTTPS do servidor do fabricante, como no original. O fabricante não assina esse arquivo.
 
 ## Licença e marcas
-Os scripts deste repositório estão sob a licença [MIT](LICENSE). "Attack Shark", o logo e o software original pertencem aos respectivos donos. Este é um projeto independente, sem vínculo com o fabricante. O repositório não redistribui o software original: o build é feito a partir da sua própria cópia do instalador oficial.
+Os scripts deste repositório estão sob a licença [MIT](LICENSE). "Attack Shark", o logo e o software original pertencem aos respectivos donos. Este é um projeto independente, sem vínculo com o fabricante. O código-fonte não inclui o software original. O instalador das Releases é uma versão modificada do instalador oficial, distribuída como está, sem garantias. Quem preferir pode gerá-lo a partir da própria cópia do instalador oficial com `tools\build.ps1`.
