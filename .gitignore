@@ -1,0 +1,9 @@
+# Vendor binaries and build outputs are never committed (size limits + redistribution).
+*.exe
+*.7z
+*.zip
+build/
+work/
+dist/
+_cache/
+tools/node_modules/
