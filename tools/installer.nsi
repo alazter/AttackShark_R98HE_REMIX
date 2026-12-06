@@ -16,6 +16,8 @@ Unicode true
 !endif
 !define APPNAME "Attack Shark Driver v4"
 !define APPEXE  "Attack Shark Driver v4.exe"
+; icon file of our own for the shortcuts: Windows keeps the vendor icon cached for the .exe path
+!define APPICO  "resources\app\dist\sx-app.ico"
 !define VERSION "3.2.20"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\AttackSharkDriverV4-Sanitized"
 
@@ -58,18 +60,20 @@ Section "Install"
   WriteUninstaller "$INSTDIR\Uninstall ${APPNAME}.exe"
 
   CreateDirectory "$SMPROGRAMS\${APPNAME}"
-  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\${APPEXE}"
+  CreateShortcut "$SMPROGRAMS\${APPNAME}\${APPNAME}.lnk" "$INSTDIR\${APPEXE}" "" "$INSTDIR\${APPICO}" 0
   CreateShortcut "$SMPROGRAMS\${APPNAME}\Desinstalar ${APPNAME}.lnk" "$INSTDIR\Uninstall ${APPNAME}.exe"
-  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${APPEXE}"
+  CreateShortcut "$DESKTOP\${APPNAME}.lnk" "$INSTDIR\${APPEXE}" "" "$INSTDIR\${APPICO}" 0
 
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${APPNAME} (sanitizado)"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTKEY}" "Publisher" "Repacote local (original: Shenzhen Rongyuan Technology)"
   WriteRegStr HKCU "${UNINSTKEY}" "InstallLocation" "$INSTDIR"
-  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\${APPEXE}"
+  WriteRegStr HKCU "${UNINSTKEY}" "DisplayIcon" "$INSTDIR\${APPICO}"
   WriteRegStr HKCU "${UNINSTKEY}" "UninstallString" '"$INSTDIR\Uninstall ${APPNAME}.exe"'
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoModify" 1
   WriteRegDWORD HKCU "${UNINSTKEY}" "NoRepair" 1
+  ; tell Windows to redraw the icons (SHCNE_ASSOCCHANGED)
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
 Section "Uninstall"

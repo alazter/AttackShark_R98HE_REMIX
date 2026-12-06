@@ -26,9 +26,9 @@ patchOnce("dist-electron/main.js", "navigation hardening", "web-contents-created
   'j=require("@electron/remote/main");j.initialize();/* sanitized: windows with Node access may only show local app files; web links open in the system browser */n.app.on("web-contents-created",(e,c)=>{const x=u=>{/^https?:\\/\\//i.test(u)&&n.shell.openExternal(u)};c.setWindowOpenHandler(({url:u})=>(x(u),{action:"deny"}));c.on("will-navigate",(v,u)=>{/^(file|devtools):/i.test(u)||n.app.isPackaged===!1&&/^http:\\/\\/localhost:8080\\//i.test(u)||(v.preventDefault(),x(u))});c.on("will-attach-webview",v=>v.preventDefault())});');
 
 // 2) main.js: resizable window (drag the borders). Transparent windows cannot be resized on Windows.
-patchOnce("dist-electron/main.js", "resizable window", "minWidth:Math.round(1180*k)",
+patchOnce("dist-electron/main.js", "resizable window", "minWidth:Math.round(1300*k)",
   'a=new n.BrowserWindow({transparent:!0,width:Math.round(ye*k),height:Math.round(v*k),backgroundColor:"#00ffffff",center:!0,frame:!1,resizable:!1,',
-  'a=new n.BrowserWindow({transparent:!1,width:Math.round(ye*k),height:Math.round(v*k),minWidth:Math.round(1180*k),minHeight:Math.round(660*k),backgroundColor:"#111214",center:!0,frame:!1,resizable:!0,');
+  'a=new n.BrowserWindow({transparent:!1,width:Math.round(ye*k),height:Math.round(v*k),minWidth:Math.round(1300*k),minHeight:Math.round(660*k),backgroundColor:"#111214",center:!0,frame:!1,resizable:!0,');
 
 // 3) UI files + HTML include.
 for (const f of ["sanitized-ui.css", "sanitized-ui.js"]) {

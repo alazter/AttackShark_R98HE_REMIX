@@ -54,6 +54,38 @@ Aplicadas por `tools/apply_ui.cjs`, que é idempotente e roda depois de `tools/s
 
 Testado em execução com o R98 HE conectado: todas as páginas nos dois temas, a troca de tema e de idioma, a abertura do assistente pelo "Mais", o redimensionamento até o mínimo e um perfil novo (abre claro e já em português pelo idioma do Windows). O tema escuro acrescenta ~15 ms de atraso médio na interface, sem efeito perceptível; o volume de atualizações da tela vem do próprio app e não muda com o tema.
 
+## Recursos adicionados em 01/12 (`tools/apply_features.cjs`)
+
+| Item | Como funciona |
+|---|---|
+| Ícones | Ícone do app e do instalador: barbatana preta em quadrado branco arredondado. Bandeja: barbatana branca com fundo transparente. Gerados por `tools/make_icons.ps1`. |
+| Teclas alteradas | O teclado na tela mostra o nome da **nova** função. A descrição ao passar o mouse continua. |
+| Preview RGB | Na configuração do teclado, teclas personalizadas acendem em cores e as demais ficam apagadas, com a barra de luz no topo. |
+| Botão giratório | Painel com as três ações (girar para cima, clique, girar para baixo) e a função atual de cada uma. |
+| Login persistente | O app desistia de ler a sessão salva ~10 s após abrir, antes de o serviço local subir; agora espera até ~3 min. Chave "Manter conectado" na página Perfil. |
+| Troca de perfil | Menu na bandeja, atalhos globais configuráveis (padrão Ctrl+Alt+1, Ctrl+Alt+2, Ctrl+Alt+PageDown) e aviso na tela (ligável, duração, posição). Nomes editáveis em Mais → Perfis e atalhos. Exige o app aberto ou na bandeja. |
+| Tecla de microfone | Nova função "Mutar / ativar microfone" (o fabricante só mostrava "não suportado" no Windows). Usa `sx-mic.exe`, compilado no build a partir de `tools/sx-mic/sx-mic.cs` com o compilador C# do Windows; por ser compilado na hora, é o único arquivo que não sai idêntico byte a byte entre builds. Exige o app aberto. |
+| Tema escuro | Paleta nova em tons de azul-ardósia, ícones e números legíveis. |
+| Perfis salvos no computador | Quantos quiser: salvar, renomear, regravar, excluir e aplicar (botão "Meus perfis", bandeja ou atalho próprio). Guarda teclas, camada Fn, switches magnéticos, taxa de resposta e efeito de luz em `%APPDATA%\<app>\sx-perfis.json` (com cópia `.bak`). Aplicar grava no perfil interno atual usando a mesma rotina da "Configuração local" do app; na primeira vez, o conteúdo anterior é salvo como "Backup". As cores do modo de luz personalizada (tecla a tecla) não entram no perfil. |
+| Exportar / importar | Arquivo `.json` com os perfis salvos, a configuração atual, macros e preferências (sem dados de login). Importar só adiciona; não apaga nem grava no teclado. |
+| Preview de iluminação | Na página de iluminação, o efeito é animado sobre o desenho do teclado, seguindo cor, brilho, velocidade e direção. É uma **simulação** feita pelo app, aproximada; nada extra é enviado ao teclado. |
+| Preferências após desligar | O app força a gravação em disco logo após cada mudança (antes, encerrar o processo poucos segundos depois perdia a preferência). |
+| Capa do teclado | O teclado do app mostra o desenho feito pelo usuário (	ools/ui/assets/skin-dark.svg e skin-light.svg) exatamente como no arquivo, só sem o texto. As teclas do app ficam por cima e são movidas e ajustadas para cada tecla do desenho, então clique, seleção, nomes novos, marcadores e preview de luz continuam. A arte é desenhada uma vez como imagem, e a página não fica pesada. |
+| Desempenho | A varredura que procura a página "Mais" e a chave de login deixou de rodar o tempo todo, e o recolorir do tema escuro ignora o teclado e roda no máximo 4 vezes por segundo. |
+| Teclado preto ou branco | Botão na tela do teclado alterna entre automático (segue o tema), preto e branco. A escolha fica salva. O mesmo desenho vale em todas as páginas; a barra de luz fica mais fina onde falta espaço. Ao trocar de página, o desenho do app fica escondido até a capa estar pronta (sem piscar). |
+| Memória | O app reescrevia o texto de cada tecla milhares de vezes por segundo (corrigido), regras de estilo com :has() faziam o navegador recalcular estilos sem parar (removidas) e agora há uma coleta de lixo periódica quando o app está parado ou escondido. O processo da página caiu de cerca de 1 GB para 0,6 GB (0,36 GB logo após a coleta). O restante é o próprio app: ~240 mil elementos de tela e duas fontes chinesas de 16 MB. |
+| Preview de luz | Todos os efeitos seguem o padrão do Wave: arco-íris saturado, brilho suave e luz de fundo. |
+| Ícones (ajuste) | Barra de tarefas: barbatana sem fundo, branca na barra escura e preta na clara. Atalhos da área de trabalho e do menu Iniciar usam um `.ico` próprio, para o Windows não mostrar o ícone antigo guardado em cache. |
+| Redimensionar | O zoom definido na abertura é mantido: o texto não muda de tamanho. A janela tem largura mínima para nada ser cortado; em janelas estreitas, o desenho do teclado encolhe um pouco para o painel do botão giratório caber ao lado. O painel aparece só em "Teclas personalizadas". |
+| Tema escuro (correções) | Teclado da aba de switches magnéticos, caixas "Nenhuma tecla selecionada" e barras de rolagem deixaram de ficar brancos. |
+| Teclas marcadas | Teclas alteradas, desativadas e do sistema ganham um halo de cor em volta da tecla (sem pintar o botão), só nas abas de mapeamento (Teclas personalizadas e camada Fn). A tecla selecionada usa o mesmo brilho suave do preview de luz. |
+| Botão do teclado | O botão "Teclado: automático/preto/branco" virou um ícone de teclado (preto, branco, ou metade e metade para automático). |
+| Colunas laterais | Fora de "Teclas personalizadas" (onde fica o painel do botão giratório), os botões da direita do teclado passam a ficar em duas colunas quando há espaço. O painel de baixo ganha a altura e a aba de switches magnéticos não precisa mais de rolagem. Sem espaço, nada muda. |
+| Número do switch | A etiqueta com o tipo de switch (e a linha da legenda) não aparece mais em "Teclas personalizadas"; continua nas outras abas. |
+| Ice Shark Branco | Novo switch do R98 HE, cópia do Outemu: número 1, branco. O Outemu passou a ser o 7, amarelo. Os dois têm as mesmas configurações e são gravados no teclado com o mesmo código de switch; o que já estava salvo como padrão passa a ser Ice Shark. |
+| Menu lateral das abas | Texto maior; no tema claro o menu fica claro com texto escuro (antes: bloco escuro com letras brancas). |
+| Tema escuro ao trocar de página | O conteúdo novo e as folhas de estilo novas são escurecidos na hora, antes de a tela ser desenhada; não aparece mais o tema claro por um instante. |
+
 ## O que foi mantido de propósito
 - Todos os auxiliares: música, cor da tela, monitor de teclas, informações do sistema e HID.
 - Login e nuvem (`api3.rongyuan.tech`).
@@ -77,3 +109,15 @@ Testado em execução com o R98 HE conectado: todas as páginas nos dois temas, 
 - `system_info_hid_rs.exe` continua pedindo administrador. Foi o fabricante que definiu isso no manifesto, e é exigência do acesso a sensores.
 - A atualização de firmware baixa o arquivo por HTTPS de `api2.rongyuan.tech` sem assinatura própria. Foi mantida porque é uma função do produto.
 - O novo instalador não é assinado. É normal o SmartScreen avisar.
+
+## Recursos adicionados em 05/12 (`tools/ui/sx-*.js`)
+
+| Item | Como funciona |
+|---|---|
+| Seguir a música (sensibilidade) | Dois sliders (0 a 25, padrão 8) na coluna "Editar iluminação" aparecem quando o efeito é um dos "Seguir a música" do teclado. Eles chamam o `Configure` do serviço de áudio do próprio driver (`rhythm_service`, gRPC-web em `127.0.0.1:3839`, o mesmo que o app usa) para mudar o ganho (1 a 20) e a liberação (0,5 a 0,99). O padrão do slider equivale aos padrões do serviço. O serviço esquece o ajuste ao reiniciar, então a escolha guardada é reaplicada a cada 10 s com o app aberto. Nada é gravado no firmware. O valor atual aparece ao lado do título. |
+| Início silencioso | Opção em "Mais": quando o Windows inicia o app (entrada de inicialização com `--sx-autostart`), a janela não aparece e o app fica só na bandeja. |
+| Teclas do Discord | Funções "Discord: microfone" e "Discord: áudio" silenciam só as sessões de áudio do Discord (`sx-discord.exe`, compilado no build). |
+| Atualização automática | `sx-update.js` consulta os Releases do projeto, baixa o instalador, confere o SHA-256 e instala por cima mantendo os dados. Sem hash publicado, não instala. |
+| Títulos "Perfis do teclado" | Rótulo acima do seletor de perfil na página inicial e na de iluminação (nós extras; os do app não são movidos). |
+| Preview da barra de luz | Animação da barra de luz no desenho do teclado, na aba "Barra de luz". |
+| Removido | Os 4 efeitos "do software" (Barras, Pulso de graves, Ondas do centro, Chuva na batida): só existiam na tela, não chegavam ao teclado. Os efeitos de fábrica não foram alterados. |

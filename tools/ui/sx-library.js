@@ -1,0 +1,333 @@
+/* Sanitized build: keyboard profiles saved on the computer (add, rename, save, delete, apply) and
+ * export / import of everything to a file. A saved profile is written into the keyboard's current
+ * onboard slot through the same code the app uses for "Local configuration". */
+(() => {
+  "use strict";
+  const S = () => window.__sx || {};
+  const req = (m) => window.require(m);
+  const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  const ADVANCED = ["dks", "mt", "tgl_hold", "tgl_dots"];
+  const LIGHT_FIELDS = ["亮度_value", "速度_value", "color_value", "color_type", "option_value"];
+  // every other setting the app keeps locally (theme, language, lighting effects, side light, stabilisation, auto-hide...): all of localStorage except the
+  // per-keyboard cache, which the profiles already carry
+  const isCache = (k) => /^DeviceTest_/.test(k);
+  const allSettings = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!isCache(k)) o[k] = localStorage.getItem(k); } } catch {} return o; };
+  const SETTINGS = ["sx-profile-settings", "sx-keep-login", "sx-theme", "sx-keyboard-look", "currentLanguage"];
+  const MAX_NAME = 40;
+  const fail = (code) => { const e = new Error(code); e.code = code; throw e; };
+
+  /* ------------------------------------------------ settings must survive a shutdown
+   * Chromium writes localStorage to disk lazily, so a computer switched off (or a process ended)
+   * shortly after a change would lose it. Ask for a flush right after every change. */
+  let flushing = 0;
+  function flushSoon() {
+    if (flushing) return;
+    flushing = setTimeout(() => {
+      flushing = 0;
+      try { req("@electron/remote").getCurrentWebContents().session.flushStorageData(); } catch {}
+    }, 400);
+  }
+  for (const name of ["setItem", "removeItem"]) {
+    const original = Storage.prototype[name];
+    Storage.prototype[name] = function (...args) { original.apply(this, args); flushSoon(); };
+  }
+
+  /* ------------------------------------------------ storage: <userData>\sx-perfis.json */
+  let data = null;
+  const file = () => req("path").join(req("@electron/remote").app.getPath("userData"), "sx-perfis.json");
+  const valid = (p) => !!p && typeof p === "object" && typeof p.id === "string" && typeof p.name === "string" && typeof p.deviceId === "string"
+    && Array.isArray(p.layers) && p.layers.every((l) => l && Number.isInteger(l.sonProfile) && Array.isArray(l.configs))
+    && p.layers.some((l) => l.sonProfile === 0) && Array.isArray(p.modes);
+  const empty = () => ({ version: 1, profiles: [], active: {}, backedUp: {} });
+  function read(path) {
+    const d = JSON.parse(req("fs").readFileSync(path, "utf8"));
+    return { ...empty(), ...d, profiles: (d.profiles || []).filter(valid) };
+  }
+  function load() {
+    if (data) return data;
+    const fs = req("fs"), f = file();
+    if (!fs.existsSync(f) && !fs.existsSync(f + ".bak")) return (data = empty());
+    try { data = read(f); } catch { try { data = read(f + ".bak"); } catch { fail("storage"); } } // never overwrite a file we cannot read
+    return data;
+  }
+  function store() {
+    const fs = req("fs"), f = file();
+    fs.writeFileSync(f + ".tmp", JSON.stringify(data));
+    if (fs.existsSync(f)) fs.copyFileSync(f, f + ".bak");
+    fs.renameSync(f + ".tmp", f);
+    api.revision++;
+  }
+  const newId = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  function uniqueName(name, skipId) {
+    const base = String(name || "").trim().slice(0, MAX_NAME) || "Perfil";
+    const used = new Set(load().profiles.filter((p) => p.id !== skipId).map((p) => p.name.toLowerCase()));
+    if (!used.has(base.toLowerCase())) return base;
+    for (let i = 2; ; i++) if (!used.has(`${base} (${i})`.toLowerCase())) return `${base} (${i})`;
+  }
+
+  /* ------------------------------------------------ reading the keyboard's current configuration */
+  function device() {
+    let d; try { d = S().g.getCurrentDevice(); } catch { return null; }
+    return d && d.deviceType?.type === "keyboard" && d.isOnline !== false ? d : null;
+  }
+  const busyState = (v) => typeof v === "string" && /^(start|ing)_/.test(v);
+  const idle = (d) => d.按键修改动作 === undefined && !busyState(d.按键层切换事件) && !busyState(d.fn层切换事件) && !busyState(d.读取设备状态事件);
+  async function waitIdle(timeout = 30000) {
+    for (const end = Date.now() + timeout; ; await sleep(150)) {
+      const d = device(); if (!d) fail("device");
+      if (idle(d)) return d;
+      if (Date.now() > end) fail("busy");
+    }
+  }
+  function capture(d, only) { // `only`: another slot than the active one, read from the vendor cache (lighting is only known for the active slot)
+    const { pt, Ea } = S(), id = String(d.deviceType.id);
+    const cache = JSON.parse(lsGet(pt + "_" + id) || "null");
+    const cur = d.KB改键设置.当前按键层, slot = only === undefined ? cur : only, fnSlot = only === undefined ? d.KB改键设置.当前Fn按键层 : only;
+    const layers = (cache?.configs || []).filter((c) => c.profile === slot).sort((a, b) => a.sonProfile - b.sonProfile)
+      .map((c) => ({ sonProfile: c.sonProfile, configs: c.configs || [] }));
+    if (!layers.some((l) => l.sonProfile === 0)) fail("notread");
+    let modes = cache.磁轴?.find((m) => m.profile === slot)?.modes;
+    if (!modes?.length) modes = slot !== cur ? [] : d.磁轴?.所有按键?.length && Ea ? Ea.dj按键磁轴数组类型转换MagnetismModes(d.磁轴.所有按键, d.磁轴.snapKeys || []) : [];
+    const fn = {};
+    for (const c of cache.fnConfigs || []) if (c.profile === fnSlot && c.sonProfile === 0) fn[c.fnSys] = c.configs || [];
+    let light = null;
+    const type = slot !== cur ? null : d.light?.lightType, values = type && d.light.data?.[type];
+    if (values) light = { type, values: Object.fromEntries(LIGHT_FIELDS.filter((k) => values[k] !== undefined).map((k) => [k, values[k]])) };
+    return clone({ deviceId: id, deviceName: d.deviceType.displayName || d.deviceType.name || id, layers, modes, fn, light, reportRate: d.其他设置?.reportRate });
+  }
+
+  /* ------------------------------------------------ writing a saved profile to the keyboard */
+  let counter = 0;
+  async function vendorWrite(config) {
+    const { js, ji, Ve } = S();
+    const id = `sx-tmp-${Date.now()}-${++counter}`;
+    if (!(await js.saveConfig({ ...config, localId: id, name: "sx-tmp" }))) fail("save");
+    try {
+      const r = await js.writeConfig(id);
+      if (r?.errCode !== 0) fail("write");
+    } finally {
+      await ji.deleteItem({ id }, Ve.DBPATH.CONFIG_NEW, Ve.DBPATH.CONFIG_NEW_BUFFER);
+    }
+    await sleep(300);
+    await waitIdle();
+  }
+  async function writeProfile(p) {
+    let d = await waitIdle();
+    const now = capture(d);
+    const sys = d.KB改键设置.当前Fn系统;
+    // Fn layer first: the vendor routine clears the SOCD pairs, the main write below restores them.
+    if (p.fn?.[sys] && JSON.stringify(p.fn[sys]) !== JSON.stringify(now.fn[sys])) {
+      await vendorWrite({ fn: true, value: clone(p.fn[sys]), configValuesForAllSonProfiles: [], magnetismModes: [] });
+    }
+    // keys with advanced actions are added again by the app from the magnetic settings
+    const advanced = new Set(p.modes.filter((m) => ADVANCED.includes(m.option)).map((m) => `${m.original}:${m.index}`));
+    const base = p.layers.find((l) => l.sonProfile === 0).configs.filter((c) => c && !advanced.has(`${c.original}:${c.index}`));
+    await vendorWrite({ fn: false, value: clone(base), configValuesForAllSonProfiles: clone(p.layers.map((l) => l.configs)), magnetismModes: clone(p.modes), reportRate: p.reportRate });
+    d = await waitIdle();
+    applyLight(d, p.light);
+  }
+  // the lighting belongs to the profile: hand it to the app, which sends it to the keyboard
+  function applyLight(d, light) {
+    if (!light || !d.light?.data?.[light.type]) return false;
+    const values = d.light.data[light.type];
+    for (const k of LIGHT_FIELDS) if (light.values?.[k] !== undefined) values[k] = light.values[k];
+    values.isInitialized = true; // otherwise the app replaces brightness and speed with its defaults
+    d.light.lightType = light.type;
+    return true;
+  }
+  const lightNow = (d) => { const type = d.light?.lightType, v = type && d.light.data?.[type]; return v ? { type, values: Object.fromEntries(LIGHT_FIELDS.filter((k) => v[k] !== undefined).map((k) => [k, v[k]])) } : null; };
+
+  /* ------------------------------------------------ public actions */
+  let working = false;
+  let lastWrite = 0;
+  async function exclusive(task) {
+    if (working) fail("busy");
+    working = true; api.revision++;
+    try { return await task(); } finally { working = false; lastWrite = Date.now(); api.revision++; }
+  }
+  const find = (id) => load().profiles.find((p) => p.id === id) || fail("missing");
+  const slotKey = (d) => `${d.deviceType.id}:${d.KB改键设置.当前按键层}`;
+  // comparable form of a saved setup: key order, the order of the lists and the empty placeholder entries the vendor keeps do not matter
+  const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
+  const same = (p) => canon([p.deviceId, (p.layers || []).map((l) => [l.sonProfile, [...(l.configs || [])].map(canon).sort()]), [...(p.modes || [])].filter((m) => m && m.original).map(canon).sort(), p.fn, p.light, p.reportRate]);
+  function add(name, content) {
+    const now = new Date().toISOString();
+    const p = { ...content, id: newId(), name: uniqueName(name), shortcut: "", createdAt: now, updatedAt: now };
+    load().profiles.push(p); return p;
+  }
+  async function doApply(p, backupName) {
+    const d = await waitIdle(), key = slotKey(d);
+    if (String(d.deviceType.id) !== p.deviceId) fail("model");
+    const lib = load();
+    // whatever is in the slot now goes back to its own saved profile (or, if it belongs to none, to a backup entry) before it is replaced
+    const now = capture(d), cur = lib.profiles.find((x) => x.id === lib.active[key]);
+    const keep = same;
+    if (p.id !== lib.active[key] && !(cur && keep(cur) === keep(now))) { if (cur && cur.deviceId === now.deviceId) Object.assign(cur, now, { updatedAt: new Date().toISOString() }); else add(backupName || "Backup", now); store(); }
+    await writeProfile(p);
+    lib.active[key] = p.id; store(); return p;
+  }
+  const api = {
+    revision: 0,
+    get working() { return working; },
+    list() { try { return load().profiles; } catch { return []; } },
+    error() { try { load(); return ""; } catch (e) { return e.code || "storage"; } },
+    activeId() { const d = device(); try { return d ? load().active[slotKey(d)] || "" : ""; } catch { return ""; } },
+    deviceId() { const d = device(); return d ? String(d.deviceType.id) : ""; },
+    saveNew(name) {
+      return exclusive(async () => {
+        const d = await waitIdle(); const p = add(name, capture(d));
+        load().active[slotKey(d)] = p.id; store(); return p;
+      });
+    },
+    overwrite(id) {
+      return exclusive(async () => {
+        const p = find(id), d = await waitIdle(), content = capture(d);
+        if (content.deviceId !== p.deviceId) fail("model");
+        Object.assign(p, content, { updatedAt: new Date().toISOString() });
+        load().active[slotKey(d)] = p.id; store(); return p;
+      });
+    },
+    // copy of a saved profile under a new name; stays in the library only (selecting it writes it to the keyboard)
+    clone(id, name) {
+      const src = find(id), { id: _i, name: _n, shortcut: _s, createdAt: _c, updatedAt: _u, ...content } = src;
+      const p = add(name || src.name, JSON.parse(JSON.stringify(content))); store(); return p;
+    },
+    // "Configurações dos switches magnéticos" back to the factory values for every key (2.00 mm travel, no rapid trigger, default dead zone);
+    // keys that carry an advanced action keep it, that belongs to the advanced tab
+    resetSwitches() {
+      return exclusive(async () => {
+        const d = await waitIdle(), c = capture(d);
+        const modes = c.modes.map((m) => (!m || !m.original || ADVANCED.includes(m.option) ? m : { ...m, travel: 2, liftTravel: 2, deadZoneTravel: 0.3, topDeadZoneTravel: 0, fire: false, firePressTravel: 0, fireLiftTravel: 0 }));
+        await writeProfile({ ...c, modes }); return modes.length;
+      });
+    },
+    // which saved profile sits in each keyboard place: { "<model>:<place>": id }
+    occupants() { try { return { ...load().active }; } catch { return {}; } },
+    tag(id, key) { find(id).slotKey = key; store(); }, // marks the saved copy that belongs to a keyboard profile
+    rename(id, name) { const p = find(id); p.name = uniqueName(name || p.name, id); store(); return p.name; },
+    setShortcut(id, shortcut) { find(id).shortcut = shortcut || ""; store(); },
+    remove(id) {
+      const lib = load(); lib.profiles = lib.profiles.filter((p) => p.id !== id);
+      for (const [k, v] of Object.entries(lib.active)) if (v === id) delete lib.active[k];
+      store();
+    },
+    apply(id, backupName) { return exclusive(() => doApply(find(id), backupName)); },
+    // a new profile starts from the factory state: no remapped keys, no advanced key modes, nothing on the Fn layer (lighting and the
+    // report rate are left as they are); it is written to the keyboard at once, the setup that was there is saved back to its own profile
+    createBlank(name, backupName) {
+      return exclusive(async () => {
+        const d = await waitIdle(), c = capture(d);
+        const p = add(name, { deviceId: c.deviceId, deviceName: c.deviceName, layers: c.layers.map((l) => ({ sonProfile: l.sonProfile, configs: [] })), modes: [], fn: {}, light: null, reportRate: c.reportRate });
+        store(); return p; // library only: nothing is written to the keyboard until the profile is selected
+      });
+    },
+
+    /* ---------------- export / import */
+    async buildExport(slotName) {
+      const d = device(), { g, pt } = S();
+      let keyboard = null, firmware = [];
+      if (d) {
+        try {
+          const dd = await waitIdle(5000); keyboard = capture(dd); keyboard.slot = dd.KB改键设置.当前按键层;
+          // every profile stored in the keyboard, not only the active one
+          const cache = JSON.parse(lsGet(pt + "_" + String(dd.deviceType.id)) || "null");
+          const slots = [...new Set((cache?.configs || []).map((c) => c.profile))].sort((a, b) => a - b);
+          for (const sl of slots) {
+            // the vendor cache only keeps the advanced key modes of profiles that were read from the keyboard; an inactive profile without them would be exported incomplete, so it is left out
+            if (sl !== keyboard.slot && !(cache.磁轴 || []).some((m) => m.profile === sl && m.modes?.length)) continue;
+            try { const c = sl === keyboard.slot ? clone(keyboard) : capture(dd, sl); c.slot = sl; c.name = (slotName && slotName(sl)) || "Perfil " + (sl + 1); firmware.push(c); } catch {}
+          }
+        } catch {}
+      }
+      return {
+        format: "attackshark-sx-backup", version: 1, exportedAt: new Date().toISOString(),
+        keyboard, firmware, profiles: load().profiles,
+        settings: Object.fromEntries(SETTINGS.map((k) => [k, lsGet(k)]).filter(([, v]) => v !== null)), storage: allSettings(),
+        macros: clone(g?.宏列表 || []),
+      };
+    },
+    mergeImport(backup, keyboardName) {
+      if (backup?.format !== "attackshark-sx-backup" || backup.version !== 1 || !Array.isArray(backup.profiles)) fail("format");
+      const lib = load(), result = { profiles: 0, macros: 0, skipped: 0 };
+      const signature = same;
+      const known = new Map(lib.profiles.map((x) => [signature(x), x.id]));
+      const incoming = [...backup.profiles]; let applyId = "";
+      if (backup.keyboard) incoming.push({ ...backup.keyboard, id: "keyboard", name: keyboardName || "Importado" });
+      for (const f of Array.isArray(backup.firmware) ? backup.firmware : []) if (f && f.slot !== backup.keyboard?.slot) incoming.push({ ...f, id: "fw" + f.slot, name: f.name || "Perfil " + (Number(f.slot) + 1) });
+      for (const raw of incoming) {
+        if (!valid(raw)) { result.skipped++; continue; }
+        if (known.has(signature(raw))) { if (raw.id === "keyboard") applyId = known.get(signature(raw)); continue; } // already in the library
+        const { id, name, shortcut, slot, ...content } = clone(raw);
+        const p = add(name, content);
+        if (typeof shortcut === "string" && !lib.profiles.some((o) => o !== p && o.shortcut === shortcut)) p.shortcut = shortcut;
+        known.set(signature(p), p.id); result.profiles++; if (raw.id === "keyboard" || (!applyId && incoming.length === 1)) applyId = p.id;
+      }
+      result.applyId = applyId; store();
+      for (const k of SETTINGS) if (typeof backup.settings?.[k] === "string") lsSet(k, backup.settings[k]);
+      if (backup.storage && typeof backup.storage === "object") { let n = 0; for (const [k, v] of Object.entries(backup.storage)) { if (n++ > 200) break; if (typeof v === "string" && v.length < 2e6 && !isCache(k) && !(k in Object.prototype)) lsSet(k, v); } }
+      const { g, Te } = S();
+      if (g && Array.isArray(backup.macros)) {
+        const list = g.宏列表 || [], ids = new Set(list.map((m) => String(m.id)));
+        const extra = backup.macros.filter((m) => m && m.id !== undefined && typeof m.name === "string" && Array.isArray(m.event) && !ids.has(String(m.id)));
+        if (extra.length) { g.宏列表 = [...list, ...clone(extra)]; Te.setLocalStorage(Te.WebLoaclKey.ALL_MACROS, g.宏列表); result.macros = extra.length; }
+      }
+      return result;
+    },
+    async exportToFile(title, slotName) {
+      const { dialog, getCurrentWindow, app } = req("@electron/remote");
+      const day = new Date().toISOString().slice(0, 10);
+      const r = await dialog.showSaveDialog(getCurrentWindow(), { title, defaultPath: req("path").join(app.getPath("documents"), `attackshark-backup-${day}.json`), filters: [{ name: "Backup (.json)", extensions: ["json"] }] });
+      if (r.canceled || !r.filePath) return null;
+      req("fs").writeFileSync(r.filePath, JSON.stringify(await this.buildExport(slotName), null, 1));
+      return r.filePath;
+    },
+    async importFromFile(title, keyboardName, backupName) {
+      const { dialog, getCurrentWindow } = req("@electron/remote");
+      const r = await dialog.showOpenDialog(getCurrentWindow(), { title, properties: ["openFile"], filters: [{ name: "Backup (.json)", extensions: ["json"] }] });
+      if (r.canceled || !r.filePaths?.[0]) return null;
+      const fs = req("fs");
+      if (fs.statSync(r.filePaths[0]).size > 20 * 1024 * 1024) fail("format");
+      let backup; try { backup = JSON.parse(fs.readFileSync(r.filePaths[0], "utf8")); } catch { fail("format"); }
+      const result = this.mergeImport(backup, keyboardName);
+      // the imported setup is written to the keyboard (the one that was exported, or the only profile in the file)
+      if (result.applyId && device()) { try { const p = await this.apply(result.applyId, backupName); result.applied = p.name; } catch (e) { result.applyError = e.code || "write"; } }
+      // imported settings (theme, language, lighting effects...) are read by the app at start-up: reload so they take effect right away
+      if (backup.storage && typeof backup.storage === "object") { result.reload = true; setTimeout(() => { try { location.reload(); } catch {} }, 3500); }
+      return result;
+    },
+  };
+  /* ------------------------------------------------ automatic save
+   * Whatever is changed on the keyboard while a saved profile is selected is copied into that profile in the background (nothing is written to the
+   * keyboard). A change has to stay the same for two checks in a row and no profile may have been written or switched a moment ago, so a
+   * setup that is still being read or written is never taken for the user's edit. */
+  let seen = "", lastKey = "", pend = null; // pend: a change seen once but not yet saved
+  const autoOn = () => { try { return JSON.parse(lsGet("sx-profile-settings") || "{}").autosave !== false; } catch { return true; } };
+  setInterval(() => {
+    try {
+      if (working || !autoOn()) return;
+      const d = device(); if (!d || !idle(d)) return;
+      const key = slotKey(d);
+      if (key !== lastKey) { // another keyboard profile became active (or the app has just started): its own lighting comes with it
+        // a change made just before switching is kept for the profile it was made on
+        const lib0 = load();
+        if (pend && pend.key === lastKey) { const q = lib0.profiles.find((x) => x.id === lib0.active[pend.key]); if (q) { Object.assign(q, pend.now, { updatedAt: new Date().toISOString() }); store(); } }
+        pend = null; lastKey = key; seen = ""; lastWrite = Date.now();
+        const o = lib0.profiles.find((x) => x.id === lib0.active[key]);
+        if (o?.light && canon(lightNow(d)) !== canon(o.light)) applyLight(d, o.light);
+        return;
+      }
+      if (Date.now() - lastWrite < 6000) { seen = ""; return; }
+      const lib = load(), p = lib.profiles.find((x) => x.id === lib.active[key]);
+      if (!p || p.deviceId !== String(d.deviceType.id)) { seen = ""; return; }
+      let now; try { now = capture(d); } catch { seen = ""; return; }
+      const sig = same(now);
+      if (sig === same(p)) { seen = ""; pend = null; return; }
+      if (sig !== seen) { seen = sig; pend = { key, now }; return; }
+      Object.assign(p, now, { updatedAt: new Date().toISOString() }); store(); seen = ""; pend = null;
+    } catch {}
+  }, 2000);
+  window.__sxLib = api;
+})();

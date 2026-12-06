@@ -1,0 +1,566 @@
+/* bigger brand logo and sidebar labels */
+img[src$="topnav_logo.png"] { width: 200px !important; height: 52px !important; }
+[data-sx-side] svg text, [data-sx-side] svg tspan { font-size: 13.8px !important; }
+
+/* ---------- RGB-style preview on the key mapping keyboard (both themes) ---------- */
+/* dark "chassis" with the light bar, drawn only while the mapping keyboard is visible */
+#app g[data-sx-rgb] rect[fill]:not([fill="transparent"]) { fill: #121419 !important; }
+#app g[data-sx-rgb] rect[stroke] { stroke: #272c37 !important; }
+#app g[data-sx-rgb] text { fill: #7d8595 !important; }
+
+/* customised keys: lit */
+#app g[data-sx-rgb="lit"] { filter: drop-shadow(0 0 5px hsl(var(--sx-h, 190) 100% 55%)); }
+#app g[data-sx-rgb="lit"] rect[fill]:not([fill="transparent"]) { fill: hsl(var(--sx-h, 190) 75% 24%) !important; }
+#app g[data-sx-rgb="lit"] rect[stroke] { stroke: hsl(var(--sx-h, 190) 100% 66%) !important; }
+#app g[data-sx-rgb="lit"] text { fill: #fff !important; font-weight: 600; }
+/* system keys (Fn layer) and disabled keys */
+#app g[data-sx-rgb="sys"] rect[fill]:not([fill="transparent"]) { fill: #3a1016 !important; }
+#app g[data-sx-rgb="sys"] rect[stroke] { stroke: #ff5566 !important; }
+#app g[data-sx-rgb="sys"] text { fill: #ffd7db !important; }
+#app g[data-sx-rgb="dis"] rect[stroke] { stroke: #d8c62a !important; stroke-dasharray: 3 2; }
+/* hover and selection stay obvious */
+#app g[data-sx-rgb="hover"] rect[stroke] { stroke: #cfd6e4 !important; }
+#app g[data-sx-rgb="hover"] text { fill: #fff !important; }
+#app g[data-sx-rgb="sel"] { filter: drop-shadow(0 0 6px #fff); }
+#app g[data-sx-rgb="sel"] rect[fill]:not([fill="transparent"]) { fill: #3a4150 !important; }
+#app g[data-sx-rgb="sel"] rect[stroke] { stroke: #fff !important; }
+#app g[data-sx-rgb="sel"] text { fill: #fff !important; }
+
+/* switch-type badge: dark, bold number on the coloured corner (readable in every state) */
+#app svg text#__text__1__, #app g[data-sx-rgb] text#__text__1__ { fill: #111 !important; font-weight: 800 !important; }
+/* sidebar, dark theme: dark icon and label on the highlighted (teal / blue) item */
+html[data-sx-theme="dark"] [data-sx-side] svg#current path[fill]:not([fill="none"]),
+html[data-sx-theme="dark"] [data-sx-side] svg#hover path[fill]:not([fill="none"]),
+html[data-sx-theme="dark"] [data-sx-side] svg#current_hover path[fill]:not([fill="none"]),
+html[data-sx-theme="dark"] [data-sx-side] svg#current text, html[data-sx-theme="dark"] [data-sx-side] svg#current tspan,
+html[data-sx-theme="dark"] [data-sx-side] svg#hover text, html[data-sx-theme="dark"] [data-sx-side] svg#hover tspan,
+html[data-sx-theme="dark"] [data-sx-side] svg#current_hover text, html[data-sx-theme="dark"] [data-sx-side] svg#current_hover tspan { fill: #08201b !important; color: #08201b !important; }
+
+/* named controls for the three actions of the knob, beside the keyboard */
+#sx-knob {
+  position: fixed; z-index: 60; width: 172px; padding: 6px; border-radius: 10px; background: #fff; color: #3e3e3e;
+  border: 1px solid #e2e4e8; box-shadow: 0 2px 8px rgba(0,0,0,.08); font-family: "Source Han Sans SC-Regular", sans-serif;
+}
+#sx-knob .sx-knob-title { font-size: 11px; opacity: .6; padding: 0 4px 3px; }
+#sx-knob button {
+  display: grid; grid-template-columns: 16px 1fr; column-gap: 6px; align-items: center; width: 100%; text-align: left;
+  margin-top: 3px; padding: 3px 6px; border-radius: 7px; border: 1px solid transparent; background: #f1f2f4; color: inherit; cursor: pointer; font: inherit;
+}
+#sx-knob button svg { grid-row: span 2; width: 15px; height: 15px; }
+#sx-knob button span { font-size: 11.5px; line-height: 14px; }
+#sx-knob button em { font-style: normal; font-size: 10.5px; line-height: 13px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sx-knob button:hover { border-color: #5fd3bd; }
+#sx-knob button.changed { background: #d8f4ee; }
+#sx-knob button.selected { background: #8cebd7; color: #12312b; border-color: #3fbfa6; }
+html[data-sx-theme="dark"] #sx-knob { background: #161a22; color: #e6e9f0; border-color: #272d3a; }
+html[data-sx-theme="dark"] #sx-knob button { background: #1e232e; }
+html[data-sx-theme="dark"] #sx-knob button.changed { background: #23443d; }
+html[data-sx-theme="dark"] #sx-knob button.selected { background: #8cebd7; color: #12312b; }
+
+/* "Keep me signed in" switch (Profile page) */
+.sx-keep {
+  display: flex; align-items: center; gap: 12px; margin: 18px auto 0; cursor: pointer; width: max-content; max-width: 100%;
+  font-family: "Source Han Sans SC-Regular", sans-serif; color: #3e3e3e; text-align: left; user-select: none;
+}
+.sx-keep input { position: absolute; opacity: 0; pointer-events: none; }
+.sx-keep .sx-toggle { position: relative; flex: 0 0 44px; width: 44px; height: 24px; border-radius: 12px; background: #cfd2d6; transition: background .2s; }
+.sx-keep .sx-toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.sx-keep input:checked + .sx-toggle { background: #5fd3bd; }
+.sx-keep input:checked + .sx-toggle::after { transform: translateX(20px); }
+.sx-keep input:focus-visible + .sx-toggle { outline: 2px solid #3a79d8; outline-offset: 2px; }
+.sx-keep-text { display: flex; flex-direction: column; font-size: 14px; }
+.sx-keep-text small { font-size: 12px; opacity: .65; }
+html[data-sx-theme="dark"] .sx-keep { color: #e6e9f0; }
+html[data-sx-theme="dark"] .sx-keep .sx-toggle { background: #333b4d; }
+html[data-sx-theme="dark"] .sx-keep input:checked + .sx-toggle { background: #4fbda8; }
+
+/* profiles and shortcuts dialog */
+#sx-dialog { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; background: rgba(8, 10, 14, .55); font-family: "Source Han Sans SC-Regular", sans-serif; }
+#sx-dialog .sx-box { width: 520px; max-height: 92vh; overflow: auto; padding: 20px 24px; border-radius: 16px; background: #fff; color: #2b2d31; box-shadow: 0 16px 48px rgba(0,0,0,.35); }
+#sx-dialog h3 { margin: 0 0 4px; font-size: 18px; }
+#sx-dialog p { margin: 0 0 12px; font-size: 12px; opacity: .65; }
+#sx-dialog .sx-line { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13.5px; }
+#sx-dialog .sx-line span { flex: 0 1 auto; }
+#sx-dialog .sx-rows { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; align-items: center; margin: 8px 0; font-size: 13px; }
+#sx-dialog input[type=text], #sx-dialog input[type=number], #sx-dialog select { padding: 6px 9px; border-radius: 8px; border: 1px solid #d5d8de; background: #fff; color: inherit; font: inherit; font-size: 13px; }
+#sx-dialog input[type=number] { width: 70px; }
+#sx-dialog input[type=checkbox] { width: 16px; height: 16px; accent-color: #3fbfa6; }
+#sx-dialog .sx-key { cursor: pointer; text-align: center; }
+#sx-dialog .sx-key:focus { outline: 2px solid #3fbfa6; }
+#sx-dialog .sx-key.bad { border-color: #ff5c5c; color: #ff5c5c; }
+#sx-dialog .sx-warn { min-height: 16px; font-size: 12px; color: #ff5c5c; }
+#sx-dialog .sx-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+#sx-dialog button { padding: 8px 18px; border: 0; border-radius: 9px; background: #e9ebef; color: inherit; cursor: pointer; font: inherit; font-size: 13px; }
+#sx-dialog button.primary { background: #8cebd7; color: #08201b; }
+html[data-sx-theme="dark"] #sx-dialog .sx-box { background: #161a22; color: #e6e9f0; border: 1px solid #272d3a; }
+html[data-sx-theme="dark"] #sx-dialog input[type=text], html[data-sx-theme="dark"] #sx-dialog input[type=number], html[data-sx-theme="dark"] #sx-dialog select { background: #1e232e; border-color: #343d50; color: #e6e9f0; }
+html[data-sx-theme="dark"] #sx-dialog button { background: #28303e; }
+html[data-sx-theme="dark"] #sx-dialog button.primary { background: #8cebd7; color: #08201b; }
+#sx-dialog .sx-box { width: 640px; }
+#sx-dialog h4 { margin: 16px 0 4px; padding-top: 12px; border-top: 1px solid rgba(128,128,128,.22); font-size: 14px; }
+#sx-dialog h3 + h4 { border-top: 0; padding-top: 0; }
+#sx-dialog .sx-saved { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+#sx-dialog .sx-item { position: relative; display: grid; grid-template-columns: 1fr 150px auto auto auto; gap: 8px; align-items: center; padding: 8px; border-radius: 12px; border: 1px solid rgba(128,128,128,.25); }
+#sx-dialog .sx-item.active { border-color: #3fbfa6; box-shadow: inset 3px 0 0 #3fbfa6; }
+#sx-dialog .sx-item input[type=text] { width: 100%; min-width: 0; box-sizing: border-box; }
+#sx-dialog .sx-badge { position: absolute; top: -8px; right: 12px; padding: 0 8px; border-radius: 8px; background: #8cebd7; color: #08201b; font-size: 10.5px; font-style: normal; font-weight: 600; line-height: 16px; }
+#sx-dialog .sx-empty { padding: 10px; font-size: 12.5px; opacity: .65; text-align: center; }
+#sx-dialog .sx-item button { padding: 7px 12px; }
+#sx-dialog button.wide { width: 100%; }
+#sx-dialog button.danger, #sx-dialog button.armed { color: #e0453a; }
+#sx-dialog button.armed { outline: 1px solid #e0453a; }
+#sx-dialog button:disabled { opacity: .45; cursor: default; }
+#sx-dialog .sx-foot { position: sticky; bottom: -20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px -24px -20px; padding: 12px 24px; background: inherit; border-top: 1px solid rgba(128,128,128,.22); }
+#sx-dialog .sx-status { flex: 1; font-size: 12.5px; overflow-wrap: anywhere; }
+#sx-dialog .sx-status.bad { color: #e0453a; }
+html[data-sx-theme="dark"] #sx-dialog button.danger, html[data-sx-theme="dark"] #sx-dialog button.armed { color: #ff7b72; }
+.sx-open-profiles { display: block; width: 130px; min-height: 35px; margin-top: 4px; padding: 6px 10px; border: 1px solid #3fbfa6; border-radius: 10px; background: transparent; color: #17806b; font: inherit; font-size: 13px; cursor: pointer; }
+.sx-open-profiles:hover { background: rgba(63,191,166,.14); }
+html[data-sx-theme="dark"] .sx-open-profiles { color: #8cebd7; }
+html[data-sx-theme="dark"] #sx-dialog .sx-box { color-scheme: dark; }
+
+/* lighting page: simulated effect drawn over the keyboard */
+#sx-light { position: absolute; pointer-events: none; mix-blend-mode: screen; }
+#sx-light-badge { position: absolute; width: 106px; font-size: 11px; line-height: 15px; text-align: right; color: #7c8597; pointer-events: none; }
+/* the vendor outline glow would hide the effect colours */
+#app .sx-live svg g[id^="#"] { filter: none !important; }
+#app .sx-live svg g[id^="#"] > rect { stroke: rgba(255, 255, 255, .09); stroke-width: 1; }
+
+/* section tabs: the vendor switched between 18 px and 22 px depending on the window width */
+#app div[style*="SourceHanSansSC-Medium-2"][style*="font-size: 22px"] { font-size: 18px !important; }
+
+/* dark theme: no bright scrollbars */
+html[data-sx-theme="dark"] #app ::-webkit-scrollbar-track { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+html[data-sx-theme="dark"] #app ::-webkit-scrollbar-thumb { background: #343d50 !important; border-radius: 6px; }
+html[data-sx-theme="dark"] #app ::-webkit-scrollbar-button, html[data-sx-theme="dark"] #app ::-webkit-scrollbar-corner { display: none; }
+
+/* ---------- keyboard skin (sx-skin.js): the app's keys become transparent over the artwork ---------- */
+#app svg.sx-skinned g[id^="#"] rect[fill="#3E3E3E" i]:not([fill="transparent"]) { fill: transparent !important; }
+#app svg.sx-skinned g[id^="#"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: transparent !important; }
+html[data-sx-kb-look="dark"] #app svg.sx-skinned g[id^="#"] text[fill="white" i] { fill: #eef1f6 !important; }
+html[data-sx-kb-look="light"] #app svg.sx-skinned g[id^="#"] text[fill="white" i] { fill: #3f4754 !important; }
+/* customised keys: a soft halo around the cap, the cap itself is not painted (custom-keys pages only, see below) */
+#app svg.sx-skinned g[data-sx-rgb="lit"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: hsl(var(--sx-h, 190) 100% 66%) !important; }
+#app svg.sx-skinned g[data-sx-rgb="sys"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: #ff5566 !important; }
+#app svg.sx-skinned g[data-sx-rgb="dis"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: #d8c62a !important; stroke-dasharray: 3 2; }
+html[data-sx-kb-look="light"] #sx-light { mix-blend-mode: multiply; }
+/* the skin draws the knob roller: hide the app's own striped knob art */
+#app svg.sx-skinned g[id^="#AudioVolume"] rect[fill="#555555"], #app svg.sx-skinned g[id^="#AudioVolume"] rect[fill="#585757"], #app svg.sx-skinned g[id^="#AudioVolume"] rect[fill="#504F4F"] { fill: transparent !important; }
+/* the knob is drawn by the skin like in the artwork: no tint, outline or grey block of the app's own */
+#app svg.sx-skinned g[id^="#AudioVolume"] { filter: none !important; }
+#app svg.sx-skinned g[id^="#AudioVolume"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: transparent !important; }
+#app svg.sx-skinned g[id^="#AudioVolume"] rect[fill]:not([fill="transparent"]) { fill: transparent !important; }
+
+/* skin: states of the mapping keyboard. The app's own state colours would cover the cap, so every state
+ * fill becomes glass: customised keys get a tint, the others stay clear */
+#app svg.sx-skinned g[data-sx-rgb] rect[fill]:not([fill="transparent"]):not([fill="none"]) { fill: transparent !important; }
+html[data-sx-kb-look="light"] #app svg.sx-skinned g[data-sx-rgb="lit"] text[fill="white" i] { font-weight: 700; }
+/* knob zones never get a tint: the roller of the artwork stays as drawn */
+#app svg.sx-skinned g[id^="#AudioVolume"][data-sx-rgb] rect[fill]:not([fill="transparent"]):not([fill="none"]):not([x="-1"]) { fill: transparent !important; }
+
+/* a keyboard drawing waits (invisible) until its skin is ready, so the app's own one is never seen */
+#app svg.sx-pending { visibility: hidden; }
+.sx-kb-look { display: block; width: 130px; min-height: 35px; margin-top: 6px; padding: 6px 10px; border: 1px solid #8b93a0; border-radius: 10px; background: transparent; color: #5a6270; font: inherit; font-size: 13px; cursor: pointer; }
+.sx-kb-look:hover { background: rgba(128,138,155,.16); }
+html[data-sx-theme="dark"] .sx-kb-look { color: #c4cad6; border-color: #596073; }
+
+/* the app's own grey knob on the lighting pages is replaced by the roller of the skin */
+#app svg.sx-skinned g[id="knob"] { opacity: 0 !important; }
+/* lighting editor: black keys are clear glass; painted colours show over the carbon like the lit keys */
+#app svg.sx-skinned g[id^="#"] rect[fill="#000000" i] { fill: transparent !important; }
+#app svg.sx-skinned g[id^="#"] rect[fill]:not([fill="transparent"]):not([fill="none"]):not([fill="#000000" i]):not([fill="#3E3E3E" i]) { fill-opacity: .62; }
+
+/* the box around a keyboard drawing (class set by sx-skin.js; avoiding the slow has-selector) */
+.sx-kbwrap { background: transparent !important; box-shadow: none !important; }
+.sx-kbwrap::before { display: none !important; }
+
+/* labels in the drawing's style (a plain rule, so the script's own size adjustment for long names still wins) */
+#app svg.sx-skinned g[id^="#"] text[fill="white" i] { font-family: "Segoe UI", Inter, Arial, sans-serif; font-weight: 600; font-size: 9.4px; }
+#app svg.sx-skinned g[id^="#"][filter] { filter: none !important; }
+
+/* side-light preview: the LED bar of the drawing plays the selected effect */
+#sx-side-led { position: absolute; pointer-events: none; z-index: 2; }
+
+/* lighting pages: the effect buttons sit close together, so the whole list fits without a scroll bar;
+ * the settings column on the right is compacted the same way */
+#app div[style*="repeat(auto-fill, 110px)"] { grid-template-columns: repeat(auto-fill, 124px) !important; gap: 4px 6px !important; padding: 10px 12px !important; }
+#app div[style*="repeat(auto-fill, 110px)"] div[style*="margin: 10px"] { margin: 3px 2px !important; }
+#app div[style*="gap: 10px; padding: 10px 20px; overflow: auto"] { gap: 4px !important; padding: 4px 20px !important; }
+#app div[style*="flex-direction: column; gap: 20px; display: flex"] { gap: 4px !important; }
+#app div[style*="gap: 20px; display: flex; width: 100%; align-items: center"] { zoom: .78; }
+
+/* side column in two columns (see layoutTop in sx-features.js): the panel below keeps the room */
+#app [data-sx-cols="2"] { flex-direction: row !important; align-items: flex-start !important; height: auto !important; }
+/* the onboard profile selector sits on its own row above the two button groups (it used to be a third column that overflowed the window) */
+#app [data-sx-cols="2"] { flex-wrap: wrap !important; }
+#app [data-sx-cols="2"] > [data-sx-profsel] { flex: 0 0 100% !important; box-sizing: border-box; padding-left: var(--sx-pr, 0px); margin-bottom: 8px; }
+/* the whole set sits a little to the left so the profile menu (Save / Rename) opens inside the window */
+#app [data-sx-cols="2"] { margin-right: 56px !important; }
+#app [data-sx-cols="2"] [data-sx-lerorig], #app [data-sx-cols="2"] [data-sx-lerorig] * { visibility: hidden !important; pointer-events: none !important; }
+#app [data-sx-cols="2"] [data-sx-lerorig] { position: absolute !important; }
+#app [data-sx-cols="2"] .sx-ler-clone { width: 100% !important; gap: 0 !important; }
+#app [data-sx-topwrap] { flex: 0 0 auto !important; box-sizing: border-box; }
+
+/* switch tab: the two option rows above the travel drawing sit closer together */
+#app div[style*="flex-wrap: wrap; padding: 10px 0px"] { padding: 2px 0 !important; }
+#app div[style*="gap: 16px; flex-wrap: wrap"] { gap: 6px 16px !important; }
+
+/* modified / disabled / system keys: halo only, and only where the keys are being mapped (custom keys, Fn layer);
+ * on the neighbouring tabs the keys stay plain and only the selection is shown */
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="lit"] { filter: drop-shadow(0 0 2px hsl(var(--sx-h, 190) 100% 62% / .95)) drop-shadow(0 0 7px hsl(var(--sx-h, 190) 100% 55% / .5)); }
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="lit"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: hsl(var(--sx-h, 190) 100% 68%) !important; stroke-width: 1.6; }
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="sys"] { filter: drop-shadow(0 0 2px rgba(255, 85, 102, .95)) drop-shadow(0 0 7px rgba(255, 60, 80, .5)); }
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="dis"] { filter: drop-shadow(0 0 3px rgba(224, 205, 40, .8)); }
+html:not([data-sx-keytab="custom"]) #app svg.sx-skinned g[data-sx-rgb] { filter: none !important; }
+html:not([data-sx-keytab="custom"]) #app svg.sx-skinned g[data-sx-rgb] rect[stroke]:not([stroke="#FE4545" i]) { stroke: transparent !important; }
+/* selected / hovered key: the same soft halo as the lighting preview instead of the hard red outline */
+#app svg.sx-skinned g[id^="#"] rect[stroke="#FE4545" i] { stroke: rgba(150, 226, 255, .95) !important; stroke-width: 1.5; filter: drop-shadow(0 0 3px rgba(110, 205, 255, .85)); }
+
+/* key mapping: no switch-type number on the keys (it is shown on the neighbouring tabs) */
+html[data-sx-keytab="custom"] #app svg g[id^="\0000E8\0000A1\000152\0000E7\0000A8\002039"] { display: none !important; }
+
+/* side menu of the tab panels (custom keys / switches / advanced keys): bigger text; in the light theme the menu is
+ * light with dark text instead of a dark block with white text */
+#app div[style*="width: 9.375rem"][style*="zoom"] { zoom: 1.05 !important; width: 8.3rem !important; min-width: 120px !important; overflow-x: hidden !important; }
+html:not([data-sx-theme="dark"]) #app div[style*="width: 9.375rem"][style*="zoom"] { background-color: #e6ebf1 !important; }
+html:not([data-sx-theme="dark"]) #app div[style*="width: 9.375rem"][style*="zoom"] text[fill="#D5D5D5" i] { fill: #39414f !important; }
+html:not([data-sx-theme="dark"]) #app div[style*="width: 9.375rem"][style*="zoom"] text[fill="#74EBD5" i] { fill: #0a8b73 !important; }
+html:not([data-sx-theme="dark"]) #app div[style*="width: 9.375rem"][style*="zoom"] text[fill="white" i] { fill: #39414f !important; }
+html:not([data-sx-theme="dark"]) #app div[style*="width: 9.375rem"][style*="zoom"] text[fill="#989898" i] { fill: #6b7586 !important; }
+
+/* switch tabs: no second (state) copy of the keys that were remapped, it drew its own label over the one with the travel values */
+html[data-sx-keytab="switch"] #app svg.sx-skinned g[data-sx-rgb] { display: none !important; }
+/* light keyboard: the white switch-type badge needs an outline to be seen */
+html[data-sx-kb-look="light"] #app svg.sx-skinned g[id^="\0000E8\0000A1\000152\0000E7\0000A8\002039"] path { stroke: #8f98a8; stroke-width: 1; }
+
+/* selection / saving / RT Stab rows moved into the empty lower-right area, laid out as an even list */
+#app div:has(> [data-sx-opt]) { align-items: stretch !important; justify-content: flex-start !important; gap: 0 !important; padding-bottom: 8px; }
+#app div:has(> [data-sx-opt]) > :not([data-sx-opt]) { flex: 0 0 auto !important; height: auto !important; min-height: 0 !important; margin-bottom: 4px !important; }
+[data-sx-opt] { flex: 0 0 auto !important; width: 100% !important; box-sizing: border-box; margin: 0 !important; padding: 8px 0 !important; border-top: 1px solid rgba(128,138,160,.25) !important; border-bottom: 0 !important; justify-content: flex-start !important; }
+[data-sx-opt="sel"] > div, [data-sx-opt="misc"] > div { flex-wrap: wrap !important; height: auto !important; gap: 8px 10px !important; width: 100% !important; }
+[data-sx-opt="sel"] > div > :first-child { flex: 0 0 100% !important; }
+[data-sx-opt="sav"] { flex-wrap: wrap !important; gap: 8px 10px !important; align-items: center !important; }
+[data-sx-opt="sav"] [style*="width: 0.625rem"] { display: none !important; }
+[data-sx-opt="misc"] > div { gap: 10px 14px !important; align-items: center !important; }
+[data-sx-opt="misc"] > div > div { flex: 0 0 auto !important; }
+[data-sx-opt] div, [data-sx-opt] span { font-size: 14px !important; }
+[data-sx-opt="sel"] > div > :not(:first-child) div, [data-sx-opt="sel"] > div > :not(:first-child) span { font-size: 11px !important; }
+[data-sx-opt="misc"] > div { gap: 8px 10px !important; flex-wrap: wrap !important; }
+[data-sx-opt="misc"] div, [data-sx-opt="misc"] span { font-size: 13px !important; }
+#app div:has(> [data-sx-opt]) > :not([data-sx-opt]) > :empty { display: none !important; }
+#app div:has(> [data-sx-opt]) > :not([data-sx-opt]) > [style*="margin-top: 20px"] { display: none !important; }
+[data-sx-opt="sav"] > * { flex: 0 0 auto !important; width: auto !important; }
+[data-sx-opt="sav"] > :last-child { margin-left: 0 !important; }
+[data-sx-opt="sel"] > div > :not(:first-child) { min-height: 42px; }
+/* one line each: "selection method" + its buttons, "saving method" + switch + Confirm */
+[data-sx-opt="sel"] > div { flex-wrap: nowrap !important; align-items: center !important; }
+[data-sx-opt="sel"] > div > :first-child { flex: 0 0 auto !important; }
+[data-sx-opt="sel"] > div > :not(:first-child) { min-height: 0 !important; height: 44px !important; flex: 0 0 auto !important; }
+[data-sx-opt="sel"] > div > :not(:first-child) div, [data-sx-opt="sel"] > div > :not(:first-child) span { font-size: 10px !important; line-height: 1.1 !important; }
+[data-sx-opt="sav"] { flex-wrap: nowrap !important; align-items: center !important; }
+[data-sx-opt="sav"] > :first-child { flex: 0 1 auto !important; }
+/* the keyboard preview is never squeezed by the tab panel: the panel takes the remaining height and scrolls inside */
+#app [data-sx-fixtop] { flex: 0 0 auto !important; }
+#app [data-sx-fixtop] + div { min-height: 0 !important; flex: 1 1 0 !important; }
+/* selection buttons: roomy, two short lines instead of squeezed text */
+[data-sx-opt="sel"] > div > :not(:first-child) { height: 40px !important; min-width: 88px !important; padding: 0 8px !important; box-sizing: border-box !important; }
+[data-sx-opt="sel"] > div > :not(:first-child) div, [data-sx-opt="sel"] > div > :not(:first-child) span { font-size: 12px !important; line-height: 1.2 !important; white-space: normal !important; text-align: center !important; }
+[data-sx-opt="sel"] > div > :first-child, [data-sx-opt="sel"] > div > :first-child * { font-size: 13px !important; }
+[data-sx-opt="sel"] [style*="padding: 8px 19px"] { padding: 4px 12px !important; min-width: 104px !important; min-height: 40px !important; width: auto !important; height: auto !important; box-sizing: border-box !important; }
+[data-sx-opt="sel"] [style*="padding: 8px 19px"] > div { width: auto !important; height: auto !important; max-width: 140px; }
+[data-sx-opt="sel"] > div > :not(:first-child) { min-width: 0 !important; padding: 0 !important; height: auto !important; }
+[data-sx-opt="sel"] > div { flex-wrap: wrap !important; gap: 6px 8px !important; }
+[data-sx-opt="sel"] [style*="padding: 8px 19px"] { min-width: 0 !important; padding: 4px 10px !important; }
+[data-sx-opt="sel"] [style*="padding: 8px 19px"] > div { max-width: 84px !important; white-space: normal !important; }
+[data-sx-opt="sel"] > div > :first-child, [data-sx-opt="sel"] > div > :first-child * { font-size: 12.5px !important; }
+/* dead-zone settings button: one line, comfortable padding */
+[data-sx-dz] { flex: 0 0 auto !important; white-space: nowrap !important; padding: 9px 22px !important; border-radius: 10px !important; min-height: 40px; box-sizing: border-box; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+[data-sx-dz] > div { white-space: nowrap !important; font-size: 14px !important; width: auto !important; }
+[data-sx-dz] div { font-size: 15px !important; } [data-sx-dz] { padding: 10px 26px !important; }
+/* the three switches share one right-hand edge; the Confirm button sits right beside the saving switch */
+[data-sx-opt="misc"] > div { flex-wrap: nowrap !important; }
+[data-sx-opt="misc"] > div > :last-child { flex: 1 1 auto !important; }
+[data-sx-opt="sav"] > :first-child { flex: 1 1 auto !important; order: 1; }
+[data-sx-opt="sav"] > :nth-child(2) { order: 2; }
+[data-sx-opt="sav"] > :nth-child(3) { order: 4; }
+[data-sx-opt="sav"] > :last-child { order: 3; width: 96px !important; flex: 0 0 96px !important; margin: 0 12px !important; }
+[data-sx-opt="sav"] > :last-child * { width: 100% !important; box-sizing: border-box; }
+/* "selection method" leads the list */
+[data-sx-opt="sel"] { order: -1 !important; border-top: 0 !important; border-bottom: 1px solid rgba(128,138,160,.25) !important; }
+#app div:has(> [data-sx-opt="sel"]) > :first-child:not([data-sx-opt]) { order: 0; }
+/* the selected tab rises ~15px above the panel: leave that room under the keyboard so it never covers the preview */
+#app [data-sx-fixtop] { padding: 30px 0 26px !important; box-sizing: content-box; }
+/* the page column never grows past the window (it used to, and being centred it pushed the keyboard up over the title bar) */
+#app [data-sx-fixcont] { min-height: 0 !important; max-height: 100% !important; align-self: flex-start !important; justify-content: flex-start !important; }
+#app [data-sx-fixtop] + div { overflow-y: auto; overflow-x: hidden; }
+
+/* same keyboard-preview scale on every tab */
+#app [data-sx-kbsvg] { transform: scale(var(--sx-s, 1)) !important; transform-origin: center center !important; }
+
+/* GitHub link beside the language selector (follows the theme colour) */
+#sx-github, #sx-update { all: unset; box-sizing: border-box; width: 28px; height: 24px; display: inline-flex; align-items: center; justify-content: center; margin: 0 0 0 10px; flex: 0 0 auto; cursor: pointer; border-radius: 50%; color: #24292f; transition: background .15s, transform .15s; -webkit-app-region: no-drag; }
+html[data-sx-theme="dark"] #sx-github, html[data-sx-theme="dark"] #sx-update { color: #f0f3f6; }
+#sx-github:hover, #sx-update:hover { background: rgba(128,138,160,.22); transform: scale(1.06); }
+#sx-github:focus-visible, #sx-update:focus-visible { outline: 2px solid #5fd3bd; }
+/* factory reset, moved into the sidebar: compact, theme-aware, no extra bar left at the bottom of the page */
+#app [data-sx-factory] { flex-direction: row; text-align: center; width: calc(100% - 28px) !important; margin: 0 14px 14px !important; padding: 8px 10px !important; border-radius: 10px; justify-content: center !important; opacity: .75; transition: opacity .15s, background .15s; }
+#app [data-sx-factory]:hover { opacity: 1; background: rgba(128,138,160,.18); }
+#app [data-sx-factory] * { font-size: 13.5px !important; fill: currentColor; white-space: normal !important; }
+#app [data-sx-factory] div { width: auto !important; }
+
+/* the old bar of the factory button is empty now: give its height back to the panel above */
+#app [data-sx-fbar]:empty{display:none !important}
+
+/* the settings panel scrolls vertically only: its 2px overflow (scrollbar gutter) made a horizontal bar appear when a key is selected */
+#app div[style*="scrollbar-gutter: stable"]{overflow-x:hidden !important}
+
+/* knob card: cancel the key being configured (the page is dimmed meanwhile; the card stays above the dimming) */
+#sx-knob .sx-knob-cancel { display: block; width: 100%; margin-top: 6px; padding: 6px 8px; border: 1px solid #e0868a; border-radius: 8px; background: transparent; color: #c0392b; font: inherit; font-size: 13px; cursor: pointer; }
+#sx-knob .sx-knob-cancel:hover { background: rgba(224,134,138,.16); }
+html[data-sx-theme="dark"] #sx-knob .sx-knob-cancel { color: #ff9b9b; border-color: #7a3b3f; }
+/* side buttons: solid, so the dimming over them looks the same as on the other buttons */
+.sx-open-profiles, .sx-kb-look { background-color: #fff; }
+html[data-sx-theme="dark"] .sx-open-profiles, html[data-sx-theme="dark"] .sx-kb-look { background-color: #1e232e; }
+
+/* backup card under the knob card */
+#sx-backup { position: fixed; z-index: 60; width: 172px; box-sizing: border-box; padding: 6px; border-radius: 10px; background: #fff; color: #3e3e3e; border: 1px solid #e2e4e8; box-shadow: 0 2px 8px rgba(0,0,0,.08); font-family: "Source Han Sans SC-Regular", sans-serif; }
+#sx-backup .sx-bk-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 2px 4px 4px; font-size: 11px; }
+#sx-backup .sx-bk-head span { opacity: .6; }
+#sx-backup .sx-bk-help { width: 17px; height: 17px; padding: 0; border: 1.4px solid #8b93a0; border-radius: 50%; background: transparent; color: #8b93a0; font: inherit; font-size: 11px; line-height: 14px; cursor: pointer; }
+#sx-backup .sx-bk-help:hover { border-color: #3fbfa6; color: #3fbfa6; }
+#sx-backup .sx-bk-row { display: flex; gap: 5px; }
+#sx-backup .sx-bk-row button { flex: 1; padding: 5px 4px; border: 1px solid #3fbfa6; border-radius: 8px; background: transparent; color: #17806b; font: inherit; font-size: 12px; cursor: pointer; }
+#sx-backup .sx-bk-row button:hover { background: rgba(63,191,166,.16); }
+#sx-backup .sx-bk-tip { margin-top: 6px; padding: 6px; border-radius: 7px; background: #f1f2f4; font-size: 11px; line-height: 14px; }
+html[data-sx-theme="dark"] #sx-backup { background: #161a22; color: #e6e9f0; border-color: #272d3a; }
+html[data-sx-theme="dark"] #sx-backup .sx-bk-row button { color: #8cebd7; }
+html[data-sx-theme="dark"] #sx-backup .sx-bk-tip { background: #1e232e; }
+
+/* profiles list: onboard rows (keyboard icon), software rows (send icon), help */
+#sx-dialog .sx-listhead { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; }
+#sx-dialog .sx-help { width: 20px; height: 20px; padding: 0; border: 1.5px solid #8b93a0; border-radius: 50%; background: transparent; color: #8b93a0; font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; }
+#sx-dialog .sx-help:hover { border-color: #3fbfa6; color: #3fbfa6; }
+#sx-dialog .sx-tip { margin: 0 0 8px; padding: 8px 10px; border-radius: 8px; background: rgba(63,191,166,.12); font-size: 12.5px; line-height: 17px; }
+#sx-dialog .sx-item.sx-onboard { grid-template-columns: 26px 1fr auto auto; }
+#sx-dialog .sx-kbicon { display: flex; color: #17806b; }
+html[data-sx-theme="dark"] #sx-dialog .sx-kbicon { color: #8cebd7; }
+#sx-dialog .sx-where { font-size: 11.5px; opacity: .6; }
+#sx-dialog .sx-send { display: inline-flex; align-items: center; justify-content: center; padding: 6px 9px; }
+
+/* legend under the backup card */
+#sx-legend { position: fixed; z-index: 59; width: 172px; display: flex; flex-direction: column; gap: 4px; }
+#sx-legend > div { padding-left: 4px !important; }
+/* custom-keys page: modified keys wear the colour of the legend swatch (#58baa8), disabled keys the other one (#faff00),
+   not the hue of the lighting preview */
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="lit"] { filter: drop-shadow(0 0 5px #58baa8) !important; }
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="lit"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: #58baa8 !important; }
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="dis"] { filter: drop-shadow(0 0 4px #faff00) !important; }
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="dis"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: #faff00 !important; stroke-dasharray: none; }
+
+/* knob arrow: line + head from the selected action to the knob */
+#sx-knob-arrow { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 61; pointer-events: none; overflow: visible; }
+#sx-knob-arrow .l { fill: none; stroke-linejoin: round; stroke: #3fbfa6; stroke-width: 2.4; stroke-linecap: round; }
+#sx-knob-arrow .h { fill: #3fbfa6; stroke: #3fbfa6; stroke-width: 1; stroke-linejoin: round; }
+html[data-sx-theme="dark"] #sx-knob-arrow .l { stroke: #8cebd7; }
+html[data-sx-theme="dark"] #sx-knob-arrow .h { fill: #8cebd7; stroke: #8cebd7; }
+
+/* "?" help icons and new buttons follow the app accent (teal) like the vendor "?" next to Calibração; dark theme gets the lighter teal */
+#sx-backup .sx-bk-help, #sx-dialog .sx-help { border-color: #3fbfa6; color: #2fa38c; }
+#sx-backup .sx-bk-help:hover, #sx-dialog .sx-help:hover { background: #3fbfa6; color: #08201b; }
+html[data-sx-theme="dark"] #sx-backup .sx-bk-help, html[data-sx-theme="dark"] #sx-dialog .sx-help { border-color: #8cebd7; color: #8cebd7; }
+html[data-sx-theme="dark"] #sx-backup .sx-bk-row button, html[data-sx-theme="dark"] .sx-open-profiles { color: #8cebd7; }
+html[data-sx-theme="dark"] #sx-backup .sx-bk-help:hover, html[data-sx-theme="dark"] #sx-dialog .sx-help:hover { background: #8cebd7; color: #08201b; }
+
+/* the backup help floats over what is below (the legend) instead of pushing it down */
+#sx-backup .sx-bk-tip { position: absolute; left: -1px; right: -1px; top: calc(100% + 4px); margin: 0; padding: 8px; z-index: 3; background: #fff; border: 1px solid #e2e4e8; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+html[data-sx-theme="dark"] #sx-backup .sx-bk-tip { background: #1e232e; border-color: #272d3a; }
+
+/* vendor info balloons ("?" next to Calibração, Ler configuração, ...) are hard-coded black; follow the theme instead */
+body > div[style*="rgba(0, 0, 0, 0.85)"], body > div[style*="rgba(0, 0, 0, 0.85)"] * { color: #3e3e3e !important; }
+div[style*="rgba(0, 0, 0, 0.85)"] { background-color: #fff !important; border: 1px solid #dfe2e7; box-shadow: 0 6px 18px rgba(0,0,0,.16) !important; }
+html[data-sx-theme="dark"] body > div[style*="rgba(0, 0, 0, 0.85)"], html[data-sx-theme="dark"] body > div[style*="rgba(0, 0, 0, 0.85)"] * { color: #e6e9f0 !important; }
+html[data-sx-theme="dark"] div[style*="rgba(0, 0, 0, 0.85)"] { background-color: #1e232e !important; border-color: #313847; }
+
+/* "Restaurar configurações de fábrica": the two text lines are left-aligned so the icon lines up with the block instead of floating beside the first line */
+#app [data-sx-factory], #app [data-sx-factory] * { text-align: left !important; }
+
+/* the keyboard-look button on pages without the profile column (lighting...) floats beside the drawing */
+.sx-kb-look.sx-kb-float { position: fixed; z-index: 30; margin: 0; width: 64px; min-height: 34px; padding: 5px 8px; }
+
+/* onboard profile selector: names drawn over the vendor text, keyboard icon, help */
+.sx-vhide { visibility: hidden; }
+.sx-pname { position: absolute; left: 34px; right: 34px; top: 50%; transform: translateY(-50%); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.sx-pname-c { left: 4px; right: 4px; }
+.sx-pname:has(input) { pointer-events: auto; }
+.sx-pname-edit { width: 100%; box-sizing: border-box; padding: 1px 4px; border: 1px solid #3fbfa6; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: center; outline: none; }
+.sx-rowicon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); display: inline-flex; color: #3fbfa6; pointer-events: none; }
+[data-sx-profsel] div[data-sx-t] { position: relative; }
+.sx-rename { cursor: pointer; }
+.sx-selhelp { position: absolute; right: -26px; top: 9px; width: 18px; height: 18px; padding: 0; border: 1.4px solid #3fbfa6; border-radius: 50%; background: transparent; color: #2fa38c; font: inherit; font-size: 11px; line-height: 14px; cursor: pointer; }
+.sx-selhelp:hover { background: #3fbfa6; color: #08201b; }
+.sx-seltip { position: absolute; left: 0; top: calc(100% + 6px); width: 230px; z-index: 70; padding: 10px; border-radius: 10px; background: #fff; color: #3e3e3e; border: 1px solid #e2e4e8; box-shadow: 0 6px 18px rgba(0,0,0,.18); font-size: 12px; line-height: 16px; text-align: left; }
+html[data-sx-theme="dark"] .sx-selhelp { border-color: #8cebd7; color: #8cebd7; }
+html[data-sx-theme="dark"] .sx-seltip { background: #1e232e; color: #e6e9f0; border-color: #313847; }
+.sx-pname { left: 28px; right: 24px; font-size: 14px; text-align: left; padding-left: 4px; }
+.sx-pname-c { left: 4px; right: 4px; text-align: center; padding-left: 0; font-size: 14px; }
+[data-sx-profsel] { width: fit-content !important; }
+
+/* language list: flags in one column, names in another, everything left-aligned (the rows used to centre by text width) */
+div[style*="padding: 8px 16px"]:has([data-sx-flag]) { align-self: stretch !important; justify-content: flex-start !important; padding-left: 18px !important; padding-right: 18px !important; }
+div[style*="padding: 8px 16px"]:has([data-sx-flag]) [id="default"] { justify-content: flex-start !important; }
+div[style*="padding: 8px 16px"] [data-sx-flag]::before { flex: none; width: 21px; margin-right: 12px; }
+/* the "?" of the profile selector sits in the same column as the other "?" of the side buttons */
+.sx-selhelp { right: auto !important; left: 146px !important; }
+
+/* every "?" (mine and the vendor's) uses the vendor's look: grey at rest, the app's mint on hover */
+#sx-backup .sx-bk-help, .sx-selhelp, #sx-dialog .sx-help,
+html[data-sx-theme="dark"] #sx-backup .sx-bk-help, html[data-sx-theme="dark"] .sx-selhelp, html[data-sx-theme="dark"] #sx-dialog .sx-help { border-color: #989898 !important; color: #989898 !important; background: transparent !important; }
+#sx-backup .sx-bk-help:hover, .sx-selhelp:hover, #sx-dialog .sx-help:hover,
+html[data-sx-theme="dark"] #sx-backup .sx-bk-help:hover, html[data-sx-theme="dark"] .sx-selhelp:hover, html[data-sx-theme="dark"] #sx-dialog .sx-help:hover { border-color: #74ebd5 !important; color: #74ebd5 !important; background: transparent !important; }
+
+#sx-update { margin-left: 2px; }
+#sx-update.busy svg { animation: sx-upspin 1s linear infinite; }
+@keyframes sx-upspin { to { transform: rotate(360deg); } }
+
+/* silent start row (More page): same look as the vendor option rows */
+.sx-silent { flex: 0 1 auto; display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--color-background-unimportant); box-sizing: border-box; color: #3e3e3e; font-family: "Source Han Sans SC-Regular", sans-serif; font-size: 14.4px; line-height: normal; }
+html[data-sx-theme="dark"] .sx-silent { color: #e6e9f0; }
+.sx-silent-text { flex: 1 1 auto; text-align: left; padding: 0 10px; box-sizing: border-box; }
+.sx-silent-wrap { flex: 0 0 auto; padding: 0 10px; display: flex; align-items: center; cursor: pointer; position: relative; }
+.sx-silent-wrap input { position: absolute; opacity: 0; width: 0; height: 0; }
+.sx-silent-switch { position: relative; width: 51px; height: 31px; border-radius: 16px; background: #cfd2d6; transition: background .2s; flex: 0 0 auto; }
+html[data-sx-theme="dark"] .sx-silent-switch { background: #4a5060; }
+.sx-silent-switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.sx-silent-wrap input:checked + .sx-silent-switch { background: #86efd5; }
+.sx-silent-wrap input:checked + .sx-silent-switch::after { transform: translateX(20px); }
+.sx-silent-wrap input:focus-visible + .sx-silent-switch { outline: 2px solid #3a79d8; outline-offset: 2px; }
+
+/* dark theme, advanced keys: the "no key selected" captions of the slots stay readable whatever the slot's fill is (they went pale-on-white when a slot was highlighted) */
+html[data-sx-theme="dark"] #app div[style*="white-space: pre-wrap"][style*="pointer-events: none"] { color: #e6e9f0 !important; text-shadow: 0 0 2px #0b0d12, 0 0 3px #0b0d12, 0 0 3px #0b0d12; }
+#app div[style*="white-space: pre-wrap"][style*="pointer-events: none"][style*="font-size: 18px"] { font-size: 13px !important; line-height: 16px; }
+
+/* advanced keys: the small "1" (switch type) is the same on every key (no bold on the selected one, no white-on-white on remapped ones) */
+html:not([data-sx-keytab="custom"]) #app#app svg.sx-skinned g[data-sx-rgb] g > path + text { font-weight: 500 !important; fill: #5b6475 !important; }
+html:not([data-sx-keytab="custom"]) #app svg.sx-skinned g[data-sx-rgb] text:nth-of-type(1) { font-weight: 600 !important; font-size: 9.4px !important; }
+/* "no key selected" captions: centred (the line break kept the next line's indentation) and a readable size */
+#app div[style*="white-space: pre-wrap"][style*="pointer-events: none"] { white-space: pre-line !important; text-align: center !important; }
+#app div[style*="white-space: pre-wrap"][style*="pointer-events: none"][style*="font-size: 11px"] { font-size: 11.5px !important; line-height: 13px !important; letter-spacing: 0; }
+
+/* advanced keys, toggle-switch page: the two mode buttons were too narrow for their captions ("Pressione longamente" was cut off) */
+#app div[data-sx-wide][style*="clamp(2.5rem, 4vw, 3.5rem)"][style*="padding: 11px 18px"] { padding: 4px 2px !important; width: 84px !important; min-width: 84px !important; box-sizing: border-box; }
+#app div[data-sx-wide][style*="clamp(2.5rem, 4vw, 3.5rem)"] > div[style*="font-size: clamp(0.75rem, 0.5rem, 1.05rem)"] { font-size: 11px !important; font-weight: 600 !important; line-height: 1.15 !important; width: 100% !important; overflow-wrap: normal; }
+#app div[data-sx-wide][style*="clamp(2.5rem, 4vw, 3.5rem)"] > div[style*="color: rgb(31, 33, 37)"] { color: #06231d !important; }
+
+/* light theme / light keyboard: the pale yellow of the RT travel values (keys and legend) is unreadable on white, so a dark amber is used */
+html[data-sx-kb-look="light"] #app svg text[fill="#FAFF00" i] { fill: #a35f00 !important; }
+html:not([data-sx-theme="dark"]) #app div[style*="color: rgb(248, 234, 41)"] { color: #a35f00 !important; }
+html:not([data-sx-theme="dark"]) #app svg text[fill="#FAFF00" i] { fill: #a35f00 !important; }
+
+/* legend: the yellow ones (RT travel number, "disabled key" swatch) are amber everywhere, matching the disabled-key halo */
+#app div[style*="color: rgb(248, 234, 41)"] { color: #ffb020 !important; }
+html:not([data-sx-theme="dark"]) #app div[style*="color: rgb(248, 234, 41)"] { color: #a35f00 !important; }
+#app div[style*="--color-key-background-forbidden"] { background-color: #f0a000 !important; }
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="dis"] { filter: drop-shadow(0 0 4px #ffb020) !important; }
+html[data-sx-keytab="custom"] #app svg.sx-skinned g[data-sx-rgb="dis"] rect[stroke]:not([stroke="#FE4545" i]) { stroke: #ffb020 !important; }
+
+/* saved profiles inside the onboard profile list */
+.sx-lib { border-top: 1px solid rgba(128, 138, 156, .3); margin-top: 2px; padding-top: 4px; }
+.sx-libhead { padding: 4px 12px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; opacity: .65; }
+.sx-libitem, .sx-libadd { display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+.sx-libitem > span { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.sx-libitem > i { display: inline-flex; font-style: normal; color: #2fa38c; }
+.sx-libitem.active { font-weight: 600; cursor: default; }
+.sx-libitem:hover:not(.active):not(.off), .sx-libadd:hover:not(.off) { background: rgba(63, 191, 166, .14); }
+.sx-libitem.off, .sx-libadd.off { opacity: .5; cursor: default; }
+.sx-libadd { color: #2fa38c; }
+.sx-libname { width: 100%; box-sizing: border-box; padding: 3px 6px; border: 1px solid #3fbfa6; border-radius: 6px; background: transparent; color: inherit; font: inherit; outline: none; }
+html[data-sx-theme="dark"] .sx-libadd, html[data-sx-theme="dark"] .sx-libitem > i { color: #8cebd7; }
+
+/* the profile list is wider (names are no longer cut) and, when it does get long, scrolls with a thin bar in the software's colours */
+div[style*="position: fixed"]:has(.sx-lib) { width: auto !important; min-width: 130px; }
+div:has(> .sx-lib) { width: 210px !important; max-height: min(62vh, 440px) !important; scrollbar-width: thin; scrollbar-color: rgba(63, 191, 166, .55) transparent; }
+div:has(> .sx-lib)::-webkit-scrollbar { width: 6px; }
+div:has(> .sx-lib)::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
+div:has(> .sx-lib)::-webkit-scrollbar-thumb { background: rgba(63, 191, 166, .5); border-radius: 6px; }
+div:has(> .sx-lib)::-webkit-scrollbar-thumb:hover { background: rgba(63, 191, 166, .85); }
+
+/* hover actions of a saved profile: write to keyboard / rename / delete */
+.sx-libitem { position: relative; }
+.sx-libitem > span:first-child { flex: 1; min-width: 0; }
+.sx-libact { display: none; align-items: center; gap: 2px; flex: 0 0 auto; }
+.sx-libitem:hover .sx-libact { display: inline-flex; }
+.sx-libitem:hover > i { display: none; }
+.sx-libbtn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; opacity: .75; cursor: pointer; }
+.sx-libbtn:hover { opacity: 1; background: rgba(63, 191, 166, .22); color: #2fa38c; }
+html[data-sx-theme="dark"] .sx-libbtn:hover { color: #8cebd7; }
+.sx-libbtn.kb.here { color: #2fa38c; opacity: 1; cursor: default; }
+html[data-sx-theme="dark"] .sx-libbtn.kb.here { color: #8cebd7; }
+.sx-libbtn.del:hover, .sx-libbtn.del.armed { background: rgba(255, 85, 102, .2); color: #ff5566; opacity: 1; }
+.sx-icontip { position: fixed; z-index: 10001; max-width: 240px; padding: 6px 9px; border-radius: 8px; background: #1e232e; color: #e6e9f0; border: 1px solid #313847; box-shadow: 0 6px 18px rgba(0,0,0,.3); font-size: 12px; line-height: 15px; pointer-events: none; }
+html:not([data-sx-theme="dark"]) .sx-icontip { background: #fff; color: #3e3e3e; border-color: #e2e4e8; }
+
+/* new profile: confirm / cancel beside the name box */
+.sx-libadd.editing { gap: 4px; }
+.sx-libadd.editing .sx-libname { flex: 1; min-width: 0; width: auto; }
+.sx-libgo { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 26px; height: 26px; padding: 0; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; opacity: .8; }
+.sx-libgo:hover { opacity: 1; }
+.sx-libgo.ok { background: #3fbfa6; color: #08201b; opacity: 1; }
+.sx-libgo.ok:hover { background: #58d0b8; }
+.sx-libgo.no:hover { background: rgba(255, 85, 102, .2); color: #ff5566; }
+
+/* dialog scrollbar: same thin teal bar as the profile menu */
+#sx-dialog, #sx-dialog * { scrollbar-width: thin; scrollbar-color: rgba(63, 191, 166, .55) transparent; }
+#sx-dialog ::-webkit-scrollbar { width: 6px; height: 6px; }
+#sx-dialog ::-webkit-scrollbar-track { background: transparent; margin: 8px 0; }
+#sx-dialog ::-webkit-scrollbar-thumb { background: rgba(63, 191, 166, .5); border-radius: 6px; }
+#sx-dialog ::-webkit-scrollbar-thumb:hover { background: rgba(63, 191, 166, .85); }
+
+/* choose which saved profile goes into a keyboard place */
+#sx-dialog .sx-pick { display: flex; flex-direction: column; gap: 4px; margin: -2px 0 2px 0; padding: 8px; border-radius: 12px; border: 1px solid rgba(63, 191, 166, .45); background: rgba(63, 191, 166, .08); }
+#sx-dialog .sx-pick b { font-size: 12px; opacity: .75; padding: 0 4px 2px; }
+#sx-dialog .sx-pick button { text-align: left; padding: 7px 10px; border-radius: 8px; }
+#sx-dialog .sx-pickempty { font-size: 12.5px; opacity: .6; padding: 2px 4px; }
+
+/* the two groups of the profile list */
+#sx-dialog .sx-sec { margin: 14px 2px 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #2fa38c; }
+html[data-sx-theme="dark"] #sx-dialog .sx-sec { color: #8cebd7; }
+
+.sx-swreset.armed { background: rgba(255, 85, 102, .18) !important; color: #ff5566 !important; border-color: #ff5566 !important; }
+.sx-swreset { align-self: flex-end; margin: 4px 0 8px; padding: 9px 18px; border-radius: 10px; border: 1px solid #3fbfa6; background: transparent; color: #8cebd7; font: inherit; font-size: 13.5px; cursor: pointer; }
+.sx-swreset:hover { background: rgba(63, 191, 166, .16); }
+html[data-sx-theme="light"] .sx-swreset { color: #1f8f79; }
+
+/* simulation test page, dark theme: the scale numbers beside the gauge were drawn in nearly the background colour */
+html[data-sx-theme="dark"] #app svg:has([id="#scale_text_00_2"]) text,
+html[data-sx-theme="dark"] #app svg:has([id="#scale_text_00_2"]) tspan { fill: #cfd6e4 !important; }
+html[data-sx-theme="dark"] #app svg:has([id="#scale_text_00_2"]) path[id^="#scale_line"] { stroke: #aab4c8 !important; }
+
+/* lighting page: floating active-profile selector (under the keyboard-look button) */
+#sx-lightsel { position: fixed; z-index: 59; width: 150px; font: 13px/1.2 inherit; }
+#sx-lightsel .cur { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 12px; border: 1px solid #3a4150; border-radius: 10px; background: #1c2029; color: #e6eaf2; cursor: pointer; font: inherit; }
+#sx-lightsel .ttl { margin: 0 0 4px 2px; font-size: 12px; line-height: 14px; color: #9aa3b5; white-space: nowrap; }
+.sx-selttl { position: absolute; font-size: 12px; line-height: 14px; color: #9aa3b5; white-space: nowrap; pointer-events: none; }
+#sx-lightsel .cur span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sx-lightsel .cur i { width: 0; height: 0; border: 4px solid transparent; border-top-color: currentColor; margin-top: 4px; flex: none; }
+#sx-lightsel .menu { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); padding: 4px; border: 1px solid #3a4150; border-radius: 10px; background: #1c2029; box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+#sx-lightsel.open .menu { display: block; }
+#sx-lightsel .it { padding: 8px 10px; border-radius: 7px; color: #e6eaf2; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sx-lightsel .it:hover { background: #2a3040; }
+#sx-lightsel .it.on { color: #3fbfa6; font-weight: 600; }
+html:not([data-sx-theme="dark"]) #sx-lightsel .cur, html:not([data-sx-theme="dark"]) #sx-lightsel .menu { background: #fff; border-color: #cfd5df; color: #1f2125; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+html:not([data-sx-theme="dark"]) #sx-lightsel .it { color: #1f2125; }
+html:not([data-sx-theme="dark"]) #sx-lightsel .it:hover { background: #eef1f5; }
+html:not([data-sx-theme="dark"]) #sx-lightsel .it.on { color: #1d8f7a; }
+
+/* "Follow the music" settings (Sensibilidade / Queda) in the right-hand column, in the look of the app's own sliders; compact so it fits the card */
+#sx-music-opts { position: fixed; z-index: 58; display: flex; flex-wrap: wrap; gap: 2px 22px; }
+#sx-music-opts .n { flex-basis: 100%; text-align: center; font-size: 12px; line-height: 14px; color: #9aa3b5; }
+#sx-music-opts .g { flex: 1; min-width: 0; text-align: center; }
+#sx-music-opts .t { font-size: 13px; margin-bottom: 0; color: inherit; line-height: 15px; }
+#sx-music-opts .t .v { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 6px; border-radius: 9px; background: rgba(63, 191, 166, .18); color: #3fbfa6; font-weight: 600; font-size: 12px; line-height: 15px; }
+#sx-music-opts input[type=range] { width: 100%; accent-color: #3fbfa6; margin: 0; height: 12px; }
+#sx-music-opts .e { display: flex; justify-content: space-between; font-size: 11px; color: #9aa3b5; }
+#sx-music-opts .e span { line-height: 12px; }
+#sx-music-opts .e i { font-style: normal; }
+#sx-music-opts.tight .e { display: none; }
+#sx-music-opts[hidden] { display: none; }
