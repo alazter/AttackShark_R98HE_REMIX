@@ -11,6 +11,7 @@ const cn = load("cb749253.js"), pt = load("35f23b4a.js");
 // 1) Explicit fixes (Portugal terms, machine-translation errors, missing keys).
 const fixes = {
   "保存": "Salvar",
+  "麦克风开关": "Mutar / ativar microfone",
   "登录": "Entrar",
   "请登录": "Entrar", // login dialog title: fixed 72px box, "Faça login" was cut to "Faça"
   "提示": "Aviso",

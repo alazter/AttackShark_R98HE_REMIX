@@ -7,3 +7,6 @@ work/
 dist/
 _cache/
 tools/node_modules/
+
+# local safety copies of the user's keyboard configuration
+backups/

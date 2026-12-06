@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  body { display: flex; align-items: center; justify-content: center; font-family: "Segoe UI", system-ui, sans-serif; }
+  #card {
+    display: flex; align-items: center; gap: 14px; min-width: 240px; max-width: 336px; padding: 12px 20px 12px 14px;
+    border-radius: 16px; background: rgba(22, 23, 26, .92); color: #f2f3f5; border: 1px solid rgba(255,255,255,.09);
+    box-shadow: 0 8px 24px rgba(0,0,0,.28); opacity: 0; transform: translateY(8px); transition: opacity .22s ease, transform .22s ease;
+  }
+  #card.show { opacity: 1; transform: none; }
+  #card.light { background: rgba(255, 255, 255, .95); color: #1d1f23; border-color: rgba(0,0,0,.08); }
+  #icon { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #74ebd5; color: #12312b; }
+  #card.danger #icon { background: #ff6b6b; color: #3a0d0d; }
+  #icon svg { width: 22px; height: 22px; }
+  #title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+  #sub { font-size: 12px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+</style>
+</head>
+<body>
+  <div id="card"><div id="icon"></div><div><div id="title"></div><div id="sub"></div></div></div>
+  <script>
+    const S = (p) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+    const ICONS = {
+      mic: S('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>'),
+      "mic-off": S('<path d="M9 9v2a3 3 0 0 0 5 2.2M15 9.3V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 10.7 6M19 11a7 7 0 0 1-.4 2.3M12 18v3M8 21h8M3 3l18 18"/>'),
+      profile: S('<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/>'),
+      info: S('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+    };
+    let t = 0;
+    window.render = (d) => {
+      const card = document.getElementById("card");
+      card.className = (d.theme === "light" ? "light " : "") + (d.icon === "mic-off" ? "danger" : "");
+      document.getElementById("icon").innerHTML = ICONS[d.icon] || ICONS.info;
+      document.getElementById("title").textContent = d.title;
+      document.getElementById("sub").textContent = d.subtitle;
+      requestAnimationFrame(() => card.classList.add("show"));
+      clearTimeout(t); t = setTimeout(() => card.classList.remove("show"), d.duration);
+    };
+  </script>
+</body>
+</html>

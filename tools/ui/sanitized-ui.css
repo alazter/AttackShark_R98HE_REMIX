@@ -65,9 +65,16 @@ html[data-sx-theme="dark"] #sx-theme-switch .sx-knob { transform: translateX(26p
 .sx-ai-row button:hover { background: #74d6c1; }
 
 /* ---------- dark theme base (the JS engine recolours the app's own neutral colours) ---------- */
-html[data-sx-theme="dark"], html[data-sx-theme="dark"] body { background: #151619; color: #e1e2e5; color-scheme: dark; }
-html[data-sx-theme="dark"] ::-webkit-scrollbar-track { background: #1d1f23; }
-html[data-sx-theme="dark"] .sx-ai-row { color: #dfe0e3; border-bottom-color: #383b41; }
+html[data-sx-theme="dark"], html[data-sx-theme="dark"] body { background: #0e1015; color: #e6e9f0; color-scheme: dark; }
+html[data-sx-theme="dark"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-sx-theme="dark"] ::-webkit-scrollbar-thumb { background: #333b4d; border-radius: 6px; }
+html[data-sx-theme="dark"] .sx-ai-row { color: #e6e9f0; border-bottom-color: #272d3a; }
+/* sidebar: deeper than the content, thin separator; device card slightly raised */
+html[data-sx-theme="dark"] [data-sx-side] { background-color: #12151c !important; box-shadow: inset -1px 0 0 #222836; }
+/* on-screen keyboard: slate keys with soft borders (LED colours are painted separately) */
+html[data-sx-theme="dark"] { --color-key-background-default: #232a37; --color-cell-border-default: #343d50; }
+html[data-sx-theme="dark"] #app svg rect[fill="#3E3E3E" i] { fill: #222936; }
+html[data-sx-theme="dark"] #app svg rect[stroke="#CFCFCF" i] { stroke: #3a4458; }
 html[data-sx-theme="dark"] input, html[data-sx-theme="dark"] textarea, html[data-sx-theme="dark"] select { color-scheme: dark; }
 /* the AI assistant panel keeps its original light artwork in both themes */
 html[data-sx-theme="dark"] .Ai_Body { color: #292929; color-scheme: light; }

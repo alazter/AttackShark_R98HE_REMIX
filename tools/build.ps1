@@ -69,6 +69,9 @@ Run node "$Tools\sanitize.cjs" $App
 Step 'UI layer: pt-BR, theme, flags, logo, AI entry, resizable window (apply_ui.cjs)'
 Run node "$Tools\apply_ui.cjs" $App
 
+Step 'Features: key labels, keep-signed-in, icons, bigger sidebar (apply_features.cjs)'
+Run node "$Tools\apply_features.cjs" $App
+
 Step 'Remove elevate.exe and the systeminformation package'
 Remove-Item (Join-Path $BuildDir 'resources\elevate.exe') -Force
 Remove-Item (Join-Path $App 'node_modules\systeminformation') -Recurse -Force

@@ -39,14 +39,26 @@
   const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
   const gray = (L, a) => { const v = L * 255; return [clamp(v), clamp(v + 1), clamp(v + 4), a]; }; // slightly cool dark greys
 
-  // Surfaces: page (#f9f9f9-ish) darkest, cards (#fff) a bit lighter, light greys -> mid greys.
+  // Dark palette (cool slate). Both the vendor's light surfaces AND its own olive/grey dark
+  // surfaces are mapped onto it, so the whole window shares one set of tones.
+  const PAL = {
+    page: [14, 16, 21], card: [22, 26, 34], soft: [30, 35, 46], strong: [40, 47, 61], panel: [27, 32, 42], panelHi: [37, 44, 57],
+    text: [230, 233, 240], muted: [146, 156, 175], line: [39, 45, 58],
+  };
+  const tone = (rgb, a) => [rgb[0], rgb[1], rgb[2], a];
   function mapBg(c) {
-    if (!isNeutral(c)) return null; const L = lightness(c); if (L < 0.5) return null;
-    const nL = L > 0.985 ? 0.125 : L >= 0.955 ? 0.085 : 0.13 + (0.955 - L) * 0.45;
-    return gray(nL, c[3]);
+    if (!isNeutral(c)) return null; const L = lightness(c);
+    if (L < 0.06) return null;                               // true black stays black
+    if (L < 0.20) return tone(PAL.panel, c[3]);              // vendor dark panels (#2b2b2b..#333)
+    if (L < 0.29) return tone(PAL.panel, c[3]);              // #3e3e34 / #3e3e3e / #464646
+    if (L < 0.50) return tone(PAL.panelHi, c[3]);            // #5e5e5e / #606060
+    if (L > 0.985) return tone(PAL.card, c[3]);              // white cards
+    if (L >= 0.955) return tone(PAL.page, c[3]);             // page background
+    if (L >= 0.85) return tone(PAL.soft, c[3]);              // light greys (buttons, chips)
+    return tone(PAL.strong, c[3]);                           // mid greys
   }
-  function mapText(c) { if (!isNeutral(c)) return null; const L = lightness(c); if (L >= 0.55) return null; return gray(0.9 - L * 0.35, c[3]); }
-  function mapBorder(c) { if (!isNeutral(c)) return null; const L = lightness(c); if (L < 0.6) return null; return gray(0.2 + (1 - L) * 0.3, c[3]); }
+  function mapText(c) { if (!isNeutral(c)) return null; const L = lightness(c); if (L >= 0.55) return null; return tone(L < 0.32 ? PAL.text : PAL.muted, c[3]); }
+  function mapBorder(c) { if (!isNeutral(c)) return null; const L = lightness(c); if (L < 0.6) return null; return tone(PAL.line, c[3]); }
 
   const KIND = {
     "background-color": "bg",
@@ -65,7 +77,9 @@
 
   /* --------------------------------------------- exclusions (LED colours etc.) */
   // The on-screen keyboard: an ancestor that contains an "Esc" key and a much wider "Space" key.
+  let kbAt = 0;
   function markKeyboards() {
+    const t = Date.now(); if (t - kbAt < 1500) return; kbAt = t;
     const it = doc.evaluate("//*[normalize-space(text())='Esc']", doc.body, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
     for (let i = 0; i < it.snapshotLength; i++) {
       const esc = it.snapshotItem(i); if (esc.closest("[data-sx-kb]")) continue;
@@ -77,10 +91,22 @@
       }
     }
   }
+  const KB_SVG = new WeakMap();
+  function inKeyboardSvg(el) {
+    if (!(el instanceof SVGElement)) return false;
+    let root = el; while (root.ownerSVGElement) root = root.ownerSVGElement;
+    const hit = KB_SVG.get(root), now = Date.now();
+    if (hit && (hit.yes || now - hit.at < 3000)) return hit.yes;
+    const yes = !!root.querySelector('g[id="#Escape"]'); KB_SVG.set(root, { yes, at: now });
+    return yes;
+  }
   const PICKER = /picker|saturation|hue-|swatch|colorful|color-palette/i;
   function excluded(el) {
     // keyboard (LED colours), our switch, and the AI panel (own pastel background artwork)
-    if (el.closest("[data-sx-kb], #sx-theme-switch, .Ai_Body, #floatAi")) return true;
+    if (el.closest("[data-sx-kb], #sx-theme-switch, .Ai_Body, #floatAi, #sx-knob, .sx-keep, #sx-dialog, .sx-open-profiles, .sx-kb-look, #sx-light-badge, [data-sx-skin]")) return true;
+    if (el.id && el.id.startsWith("__text__")) return true;   // vendor keyboard texts keep their colours
+    // any keyboard drawing (all its states and tabs, hidden or not): cached per drawing
+    if (inKeyboardSvg(el)) return true;
     const tag = el.tagName;
     if (tag === "IMG" || tag === "CANVAS" || tag === "VIDEO") return true;
     for (let a = el, d = 0; a && d < 6; d++, a = a.parentElement) {
@@ -140,7 +166,12 @@
   const CFIX = "data-sx-c"; const CORIG = new WeakMap(); const CFIXED = new Set();
   const DARK_TEXT = "rgb(31, 33, 37)";
   function textLeaves() {
-    const out = new Set(), w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT, { acceptNode: (t) => (t.nodeValue.trim() ? 1 : 2) });
+    // text of the HTML interface only: the keyboard drawings (tens of thousands of nodes) are never recoloured here,
+    // and walking them made thousands of wrapper objects on every pass
+    const out = new Set(), w = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.nodeType === 1 ? (n.tagName === "svg" || n.tagName === "SCRIPT" || n.tagName === "STYLE" ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP)
+        : n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+    });
     for (let t = w.nextNode(); t; t = w.nextNode()) if (t.parentElement) out.add(t.parentElement);
     return out;
   }
@@ -168,7 +199,7 @@
   let lastContrast = 0, contrastTimer = 0;
   function scheduleContrast(delay = 0) {
     clearTimeout(contrastTimer);
-    const wait = Math.max(delay, 350 - (Date.now() - lastContrast));
+    const wait = Math.max(delay, 1500 - (Date.now() - lastContrast));
     contrastTimer = setTimeout(() => { lastContrast = Date.now(); contrastPass(); }, wait);
   }
 
@@ -215,6 +246,21 @@
       const nv = mapValue("text", cur, mode); if (!nv) continue;
       if (mode === "dark" && (el.tagName === "text" || el.tagName === "tspan") && onLightAccent(el)) continue;
       orig[key] = cur; el.setAttribute(attr, nv); applied[key] = nv; changed = true;
+    }
+    // large light boxes drawn as SVG rectangles ("no key selected" and the like) are backgrounds
+    if (mode === "dark" && el instanceof SVGElement && el.tagName === "rect" && !svgIconContext(el)) {
+      const cur = el.getAttribute("fill");
+      if (applied["a:fill"] === undefined || cur !== applied["a:fill"]) {
+        delete applied["a:fill"]; delete orig["a:fill"];
+        const c = parseColor(cur);
+        if (c && c[3] >= 0.9 && isNeutral(c) && lightness(c) > 0.8 && +(el.getAttribute("fill-opacity") ?? 1) >= 0.9) {
+          const box = el.getBoundingClientRect();
+          if (box.width >= 80 && box.height >= 24) {
+            const nv = fmt(tone(PAL.soft, 1));
+            orig["a:fill"] = cur; el.setAttribute("fill", nv); applied["a:fill"] = nv; changed = true;
+          }
+        }
+      }
     }
     if (changed) { ORIG.set(el, orig); APPLIED.set(el, applied); el.setAttribute(TOUCHED, ""); }
   }
@@ -265,13 +311,15 @@
     for (const sh of doc.styleSheets) {
       try {
         if (sh.ownerNode && sh.ownerNode.id === "sx-flags") continue;
-        if (sh.href && /sanitized-ui\.css/.test(sh.href)) continue; // our own sheet already has explicit dark rules
+        if (sh.href && /(sanitized-ui|sx-features)\.css/.test(sh.href)) continue; // our own sheets already have explicit dark rules
         if (sh.href && /AiFloat/.test(sh.href)) continue;          // AI panel keeps its original light design
         processRules(sh.cssRules);
       } catch {}
     }
   }
-  function applyRules(dark) { for (const [s, prop, val, pri, nv] of RULE_LOG) s.setProperty(prop, dark ? nv : val, pri); }
+  let rulesDone = 0; // rules of RULE_LOG already written in their dark form
+  function applyRules(dark) { for (const [s, prop, val, pri, nv] of RULE_LOG) s.setProperty(prop, dark ? nv : val, pri); rulesDone = dark ? RULE_LOG.length : 0; }
+  function applyNewRules() { for (; rulesDone < RULE_LOG.length; rulesDone++) { const [s, prop, , pri, nv] = RULE_LOG[rulesDone]; s.setProperty(prop, nv, pri); } }
 
   /* -------------------------------------------------------------- theme switch */
   const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="#f5a623" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="#f5a623"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
@@ -395,10 +443,23 @@
   const AI_LABEL = { ar: "مساعد الذكاء الاصطناعي", bm: "Pembantu AI", cn: "AI 助手", de: "KI-Assistent", en: "AI Assistant", es: "Asistente de IA", fa: "دستیار هوش مصنوعی", fr: "Assistant IA", it: "Assistente IA", jp: "AIアシスタント", kr: "AI 어시스턴트", nl: "AI-assistent", pl: "Asystent AI", pt: "Assistente de IA", ru: "AI-помощник", tr: "AI Asistanı", tw: "AI 助手", ua: "AI-помічник", vn: "Trợ lý AI" };
   const OPEN = { ar: "فتح", bm: "Buka", cn: "打开", de: "Öffnen", en: "Open", es: "Abrir", fa: "باز کردن", fr: "Ouvrir", it: "Apri", jp: "開く", kr: "열기", nl: "Openen", pl: "Otwórz", pt: "Abrir", ru: "Открыть", tr: "Aç", tw: "打開", ua: "Відкрити", vn: "Mở" };
   function openAi() { const f = doc.getElementById("floatAi"); const t = f && f.lastElementChild; if (t) t.click(); }
+  // Whole-document XPath lookups are slow on pages with big drawings, so they only run for a few
+  // passes after the page changed (or slowly while we know we are on the page that needs them).
+  const pageNow = () => { try { return window.__sx && window.__sx.g ? window.__sx.g._currentHomePageIndex : undefined; } catch { return undefined; } };
+  let aiLastPage, aiTries = 0, aiPage, aiAt = 0;
+  function aiDue() {
+    const p = pageNow(), now = Date.now();
+    if (p === undefined) { if (now - aiAt < 3000) return false; aiAt = now; return true; }
+    if (p !== aiLastPage) { aiLastPage = p; aiTries = 8; }
+    if (p === aiPage) { if (now - aiAt < 3000) return false; aiAt = now; return true; }
+    if (aiTries > 0) { aiTries--; return true; }
+    return false;
+  }
   function injectAiRow() {
     let header = null;
     for (const t of START_TITLES) { header = doc.evaluate(`//*[normalize-space(text())=${JSON.stringify(t)}]`, doc.body, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue; if (header) break; }
     if (!header) return;
+    aiPage = pageNow();
     let card = header.parentElement;
     while (card && card.getBoundingClientRect().height < 300) card = card.parentElement;
     if (!card) return;
@@ -422,7 +483,7 @@
   let structuralDirty = true, lastStructural = 0, structuralTimer = 0;
   function structuralPass() {
     structuralTimer = 0; lastStructural = Date.now(); structuralDirty = false;
-    markFlags(); injectAiRow();
+    markFlags(); if (aiDue()) injectAiRow();
     if (theme === "dark") { markKeyboards(); scheduleContrast(); }
   }
   function scheduleStructural() {
@@ -430,7 +491,9 @@
     structuralTimer = setTimeout(structuralPass, Math.max(0, 500 - (Date.now() - lastStructural)));
   }
   function flush() {
-    scheduled = false;
+    // while the keyboard is being read the vendor redraws everything for every command: recolour once it is done
+    if (window.__sx?.g?._isInitializingDevice) { scheduled = true; setTimeout(() => requestAnimationFrame(flush), 1000); return; }
+    scheduled = false; lastFlush = performance.now();
     if (theme === "dark") {
       if (fullScan) { fullScan = false; markKeyboards(); scanSheets(); applyRules(true); for (const el of doc.body.querySelectorAll("*")) processEl(el); }
       else {
@@ -448,33 +511,40 @@
     if (structuralDirty) scheduleStructural();
     attrPending = new Set(); addPending = new Set();
   }
-  const schedule = () => { if (!scheduled) { scheduled = true; requestAnimationFrame(flush); } };
+  let lastFlush = 0;
+  const schedule = () => {
+    if (scheduled) return; scheduled = true;
+    const wait = Math.max(0, 250 - (performance.now() - lastFlush));
+    if (wait < 30) requestAnimationFrame(flush); else setTimeout(() => requestAnimationFrame(flush), wait);
+  };
   function start() {
     injectFlagCss(); buildSwitch();
     new MutationObserver((muts) => {
+      const now = []; // dark theme: new content is recoloured right here, before the browser paints it
       for (const m of muts) {
         if (m.type === "childList") {
-          for (const n of m.addedNodes) if (n.nodeType === 1) { addPending.add(n); structuralDirty = true; }
+          for (const n of m.addedNodes) if (n.nodeType === 1 && !inKeyboardSvg(n)) { addPending.add(n); now.push(n); structuralDirty = true; }
           for (const n of m.removedNodes) if (n.nodeType === 1) { structuralDirty = true; break; }
-        } else if (m.target.nodeType === 1) attrPending.add(m.target);
+        } else if (m.target.nodeType === 1 && m.oldValue !== m.target.getAttribute(m.attributeName) && !inKeyboardSvg(m.target)) attrPending.add(m.target); // the vendor rewrites identical values on every render: ignore those
+      }
+      if (theme === "dark" && now.length && !window.__sx?.g?._isInitializingDevice) {
+        let budget = 6000; // a huge insertion is left to the scheduled pass
+        for (const n of now) { if (!n.isConnected) continue; processEl(n); if (budget <= 0) continue; for (const d of n.querySelectorAll("*")) { if (--budget < 0) break; processEl(d); } }
       }
       schedule();
-    }).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["style", "fill", "stroke"] });
-    new MutationObserver(() => { fullScan = true; structuralDirty = true; schedule(); }).observe(doc.head, { childList: true });
+    }).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["style", "fill", "stroke"] });
+    new MutationObserver(() => {
+      fullScan = true; structuralDirty = true;
+      if (theme === "dark") { try { scanSheets(); applyNewRules(); } catch {} } // a page's stylesheet is darkened as soon as it arrives
+      schedule();
+    }).observe(doc.head, { childList: true });
     // selection highlights animate (~0.3 s) after clicks: re-check text contrast once they settle
     doc.addEventListener("click", () => { if (theme === "dark") scheduleContrast(400); }, true);
-    // Resizable window: keep the vendor's scaling rule (zoom = window height / 884 DIP) while resizing.
+    // Resizable window: the zoom chosen at start-up is kept, so text never changes size while resizing.
     let zt = 0;
     addEventListener("resize", () => {
       clearTimeout(zt);
-      zt = setTimeout(() => {
-        try {
-          const wf = window.require && window.require("electron").webFrame; if (!wf) return;
-          const z = (innerHeight * wf.getZoomFactor()) / 884;
-          if (z > 0.3 && Math.abs(z - wf.getZoomFactor()) > 0.01) wf.setZoomFactor(z);
-        } catch {}
-        structuralDirty = true; schedule();
-      }, 120);
+      zt = setTimeout(() => { structuralDirty = true; schedule(); }, 120);
     });
     fullScan = true; schedule();
   }

@@ -1,0 +1,396 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1072 388" width="1072" height="388" role="img" aria-label="Teclado mecânico 98% branco em fibra de carbono forjada sem iluminação RGB">
+  <defs>
+    
+    <linearGradient id="chassisBase" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6f8fa" />
+      <stop offset="8%" stop-color="#eceff4" />
+      <stop offset="92%" stop-color="#e1e6ed" />
+      <stop offset="100%" stop-color="#cfd6e0" />
+    </linearGradient>
+
+    <linearGradient id="chassisVignette" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35" />
+      <stop offset="12%" stop-color="#ffffff" stop-opacity="0" />
+      <stop offset="88%" stop-color="#6b7485" stop-opacity="0" />
+      <stop offset="100%" stop-color="#6b7485" stop-opacity="0.16" />
+    </linearGradient>
+
+    <linearGradient id="topTrim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6f7682" />
+      <stop offset="45%" stop-color="#9ca4b0" />
+      <stop offset="100%" stop-color="#5d6470" />
+    </linearGradient>
+
+    <linearGradient id="lightbarOff" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cfd5de" />
+      <stop offset="22%" stop-color="#f5f7fa" />
+      <stop offset="58%" stop-color="#e3e8ef" />
+      <stop offset="88%" stop-color="#c3cbd6" />
+      <stop offset="100%" stop-color="#9aa3b0" />
+    </linearGradient>
+
+    <linearGradient id="keySkirt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f3f5f8" />
+      <stop offset="45%" stop-color="#dfe4ec" />
+      <stop offset="82%" stop-color="#cbd3de" />
+      <stop offset="100%" stop-color="#e8ecf2" />
+    </linearGradient>
+
+    <linearGradient id="keyTopShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.38" />
+      <stop offset="32%" stop-color="#ffffff" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#5a6373" stop-opacity="0.14" />
+    </linearGradient>
+
+    <linearGradient id="badgeBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#cfd5de" />
+      <stop offset="35%" stop-color="#eef1f5" />
+      <stop offset="68%" stop-color="#d7dde6" />
+      <stop offset="100%" stop-color="#bfc7d2" />
+    </linearGradient>
+
+    <linearGradient id="rollerBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#69717d" />
+      <stop offset="32%" stop-color="#dfe4ec" />
+      <stop offset="66%" stop-color="#b5bdc9" />
+      <stop offset="100%" stop-color="#5c6470" />
+    </linearGradient>
+
+    
+    <pattern id="carbonCase1" width="233" height="157" patternUnits="userSpaceOnUse" patternTransform="rotate(7)">
+      <rect width="233" height="157" fill="#f1f3f6" />
+      <polygon points="4,12 34,3 46,24 14,31" fill="#ffffff" />
+      <polygon points="48,6 84,14 76,36 42,27" fill="#dce1e8" />
+      <polygon points="88,4 128,10 119,33 83,26" fill="#f8f9fb" />
+      <polygon points="132,2 174,15 162,38 126,28" fill="#d5dce5" />
+      <polygon points="178,7 224,2 230,27 186,34" fill="#ffffff" />
+      <polygon points="10,36 52,32 61,58 19,63" fill="#d7dde6" />
+      <polygon points="64,39 102,31 114,56 72,66" fill="#fcfdfe" />
+      <polygon points="116,40 158,36 167,64 124,69" fill="#e5e9f0" />
+      <polygon points="169,41 215,35 227,62 178,68" fill="#d2d9e3" />
+      <polygon points="2,69 39,65 49,95 9,101" fill="#ffffff" />
+      <polygon points="46,70 91,64 99,92 56,99" fill="#d9dfe8" />
+      <polygon points="102,69 144,74 136,104 94,97" fill="#f6f8fa" />
+      <polygon points="148,71 193,66 204,96 156,102" fill="#d6dde6" />
+      <polygon points="198,68 232,76 226,106 192,99" fill="#ffffff" />
+      <polygon points="14,106 58,101 68,129 22,136" fill="#e4e8ef" />
+      <polygon points="66,104 112,99 121,127 76,134" fill="#d3dae4" />
+      <polygon points="124,108 168,102 177,132 132,138" fill="#fbfcfd" />
+      <polygon points="179,105 225,112 217,142 172,135" fill="#dce2ea" />
+      <polygon points="4,136 44,131 53,155 11,156" fill="#ffffff" />
+      <polygon points="56,138 104,133 111,156 62,155" fill="#e6eaf0" />
+      <polygon points="114,139 162,134 169,156 121,156" fill="#d4dbe5" />
+      <polygon points="172,141 220,136 229,156 178,156" fill="#f7f9fb" />
+    </pattern>
+
+    
+    <pattern id="carbonCase2" width="293" height="191" patternUnits="userSpaceOnUse" patternTransform="rotate(-19)">
+      <polygon points="12,18 46,8 54,28 21,37" fill="#ffffff" opacity="0.65" />
+      <polygon points="74,10 116,22 104,44 66,32" fill="#c3cbd6" opacity="0.45" />
+      <polygon points="138,14 176,6 189,31 149,38" fill="#ffffff" opacity="0.6" />
+      <polygon points="212,12 258,24 246,49 204,36" fill="#c7cfd9" opacity="0.42" />
+      <polygon points="264,4 291,18 282,45 256,34" fill="#f9fafc" opacity="0.6" />
+      <polygon points="26,52 68,46 77,74 34,81" fill="#c4ccd7" opacity="0.44" />
+      <polygon points="92,56 134,48 142,76 101,84" fill="#ffffff" opacity="0.62" />
+      <polygon points="164,51 208,61 196,88 154,78" fill="#cad2dc" opacity="0.42" />
+      <polygon points="224,58 272,51 281,82 233,89" fill="#ffffff" opacity="0.58" />
+      <polygon points="8,96 49,89 58,118 16,125" fill="#ffffff" opacity="0.62" />
+      <polygon points="69,101 114,94 123,124 79,131" fill="#c2cad5" opacity="0.46" />
+      <polygon points="139,95 186,106 174,134 129,123" fill="#fafbfc" opacity="0.58" />
+      <polygon points="201,102 248,96 259,127 211,134" fill="#c6ced9" opacity="0.44" />
+      <polygon points="262,99 292,111 284,139 254,129" fill="#ffffff" opacity="0.6" />
+      <polygon points="22,142 66,136 76,167 31,174" fill="#c5cdd8" opacity="0.44" />
+      <polygon points="88,146 136,139 145,171 97,178" fill="#ffffff" opacity="0.62" />
+      <polygon points="158,144 202,155 191,183 148,173" fill="#c1c9d4" opacity="0.45" />
+      <polygon points="218,148 269,141 279,174 228,182" fill="#ffffff" opacity="0.6" />
+    </pattern>
+
+    
+    <pattern id="carbonCase3" width="179" height="131" patternUnits="userSpaceOnUse" patternTransform="rotate(31)">
+      <polygon points="14,12 31,7 36,19 19,23" fill="#ffffff" opacity="0.72" />
+      <polygon points="68,16 91,11 95,24 72,29" fill="#b4bdc9" opacity="0.34" />
+      <polygon points="122,9 144,17 137,29 116,22" fill="#ffffff" opacity="0.68" />
+      <polygon points="34,44 56,39 61,53 39,58" fill="#bcc4d0" opacity="0.3" />
+      <polygon points="98,48 119,42 125,57 104,63" fill="#ffffff" opacity="0.7" />
+      <polygon points="149,46 173,53 166,68 143,61" fill="#b3bcc8" opacity="0.34" />
+      <polygon points="11,79 34,74 39,89 17,94" fill="#ffffff" opacity="0.7" />
+      <polygon points="62,84 85,78 91,94 68,99" fill="#bac3cf" opacity="0.32" />
+      <polygon points="118,82 142,91 134,105 111,97" fill="#b1bac7" opacity="0.36" />
+      <polygon points="38,108 61,103 66,118 44,123" fill="#ffffff" opacity="0.68" />
+      <polygon points="94,111 117,106 122,122 99,126" fill="#bcc5d1" opacity="0.3" />
+      <polygon points="146,109 170,116 164,128 141,122" fill="#ffffff" opacity="0.66" />
+    </pattern>
+
+    
+    <pattern id="carbonKey" width="360" height="220" patternUnits="userSpaceOnUse" patternTransform="rotate(-6)">
+      <rect width="360" height="220" fill="#e5e9ef" />
+      <polygon points="4,8 32,2 41,21 12,26" fill="#f7f9fb" />
+      <polygon points="42,5 76,12 69,32 36,24" fill="#cfd6e0" />
+      <polygon points="79,3 114,9 106,29 73,22" fill="#ffffff" />
+      <polygon points="117,6 154,14 146,34 111,26" fill="#d3dae4" />
+      <polygon points="158,4 196,11 188,33 151,25" fill="#f4f6f9" />
+      <polygon points="199,7 239,2 246,26 205,31" fill="#cbd3de" />
+      <polygon points="248,5 288,13 279,34 242,27" fill="#fcfdfe" />
+      <polygon points="291,3 334,11 325,33 285,25" fill="#d2d9e3" />
+      <polygon points="334,6 359,2 359,28 331,32" fill="#f6f8fa" />
+
+      <polygon points="11,31 46,27 54,49 18,54" fill="#d2d9e3" />
+      <polygon points="56,33 93,26 102,48 63,55" fill="#f3f5f8" />
+      <polygon points="104,32 141,39 133,61 97,53" fill="#c9d1dc" />
+      <polygon points="144,35 182,29 191,53 151,59" fill="#ffffff" />
+      <polygon points="194,33 231,41 223,63 186,55" fill="#d5dce5" />
+      <polygon points="234,36 274,30 282,54 242,61" fill="#f5f7fa" />
+      <polygon points="284,34 322,42 313,64 277,56" fill="#ccd4df" />
+      <polygon points="324,36 359,31 359,58 320,62" fill="#ffffff" />
+
+      <polygon points="3,61 38,56 46,81 10,86" fill="#fafbfc" />
+      <polygon points="48,60 86,55 94,79 55,85" fill="#cdd5e0" />
+      <polygon points="96,62 134,68 126,91 89,84" fill="#f4f6f9" />
+      <polygon points="137,63 176,58 184,83 144,89" fill="#d1d8e2" />
+      <polygon points="186,61 226,68 218,92 179,85" fill="#ffffff" />
+      <polygon points="229,64 268,58 276,84 236,90" fill="#cbd3de" />
+      <polygon points="278,62 317,69 309,94 271,86" fill="#f3f5f8" />
+      <polygon points="319,65 358,59 359,88 316,92" fill="#d3dae4" />
+
+      <polygon points="14,91 52,86 61,111 22,116" fill="#cfd6e0" />
+      <polygon points="63,90 102,85 111,109 71,115" fill="#fdfdfe" />
+      <polygon points="113,92 152,99 144,123 106,115" fill="#d4dbe5" />
+      <polygon points="154,93 194,87 203,112 162,119" fill="#f5f7fa" />
+      <polygon points="205,91 245,98 237,122 198,115" fill="#c9d1dc" />
+      <polygon points="248,94 289,88 297,114 256,120" fill="#fbfcfd" />
+      <polygon points="299,92 339,99 331,123 292,116" fill="#d1d8e2" />
+      <polygon points="339,95 360,91 360,119 335,122" fill="#f6f8fa" />
+
+      <polygon points="5,122 44,117 53,143 13,149" fill="#f8f9fb" />
+      <polygon points="55,121 94,116 103,141 62,147" fill="#ccd4df" />
+      <polygon points="105,124 145,131 137,156 98,148" fill="#ffffff" />
+      <polygon points="147,125 187,119 196,145 155,151" fill="#d2d9e3" />
+      <polygon points="198,123 238,130 230,155 191,147" fill="#f4f6f9" />
+      <polygon points="241,126 282,120 291,146 249,152" fill="#cdd5e0" />
+      <polygon points="293,124 333,132 324,157 286,149" fill="#fdfdfe" />
+      <polygon points="333,127 360,122 360,151 329,155" fill="#d0d7e1" />
+
+      <polygon points="12,155 51,149 60,176 20,182" fill="#cfd6e1" />
+      <polygon points="62,154 103,148 112,175 70,181" fill="#f7f9fb" />
+      <polygon points="114,157 154,164 146,189 107,181" fill="#cbd3de" />
+      <polygon points="156,158 197,152 206,178 164,185" fill="#ffffff" />
+      <polygon points="208,156 249,163 241,188 201,180" fill="#d3dae4" />
+      <polygon points="251,159 292,153 301,179 259,186" fill="#f5f7fa" />
+      <polygon points="303,157 344,165 335,190 296,182" fill="#ccd4df" />
+
+      <polygon points="4,187 46,182 54,213 11,218" fill="#fbfcfd" />
+      <polygon points="56,188 98,183 106,214 63,218" fill="#ced6e0" />
+      <polygon points="108,190 151,185 158,216 115,219" fill="#f4f6f9" />
+      <polygon points="160,189 203,195 196,218 154,217" fill="#d2d9e3" />
+      <polygon points="206,191 251,185 258,216 213,219" fill="#ffffff" />
+      <polygon points="260,189 304,196 297,218 254,217" fill="#ccd4df" />
+      <polygon points="306,191 352,185 359,216 313,219" fill="#f6f8fa" />
+
+      
+      <polygon points="22,12 34,9 37,18 25,20" fill="#b3bcc8" opacity="0.38" />
+      <polygon points="126,43 139,39 142,49 129,52" fill="#ffffff" opacity="0.72" />
+      <polygon points="214,72 227,69 230,79 217,82" fill="#b5beca" opacity="0.36" />
+      <polygon points="74,98 87,95 90,104 77,107" fill="#ffffff" opacity="0.72" />
+      <polygon points="266,102 279,98 282,108 269,111" fill="#b4bdc9" opacity="0.36" />
+      <polygon points="168,164 182,160 185,170 171,173" fill="#ffffff" opacity="0.75" />
+      <polygon points="312,134 325,131 328,141 315,144" fill="#b3bcc8" opacity="0.35" />
+      <polygon points="28,194 42,191 45,201 31,204" fill="#ffffff" opacity="0.7" />
+    </pattern>
+
+    
+    <pattern id="knurl" width="36" height="4" patternUnits="userSpaceOnUse">
+      <rect width="36" height="1.8" fill="#5e6673" opacity="0.45" />
+      <rect y="1.8" width="36" height="2.2" fill="#ffffff" opacity="0.38" />
+    </pattern>
+
+    
+    <g id="sharkFin">
+      <path d="M 4,34 C 8,16 22,5 38,2 C 33,12 31,22 35,34 L 24,34 C 22,26 22,19 25,13 C 19,18 15,25 14,34 Z" />
+    </g>
+
+    
+    <style>
+      .recess { fill: #c9d1dc; stroke: #aeb7c4; stroke-width: 1; }
+      .skirt { fill: url(#keySkirt); stroke: #b4bdc9; stroke-width: 0.75; stroke-opacity: 0.85; }
+      .cap { fill: url(#carbonKey); stroke: #ffffff; stroke-width: 0.75; stroke-opacity: 0.85; }
+      .cap-shade { fill: url(#keyTopShade); pointer-events: none; }
+      .rim-glint { fill: #ffffff; opacity: 0.65; }
+      .lg { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-weight: 600; fill: #3f4754; font-size: 11px; }
+      .lg-sm { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-weight: 600; fill: #464f5d; font-size: 8.5px; }
+      .lg-sub { font-family: "Inter", "Segoe UI", Arial, sans-serif; font-weight: 500; fill: #636d7c; font-size: 7.5px; }
+      .lg-c { text-anchor: middle; }
+    </style>
+  </defs>
+
+  
+  <rect x="6" y="10" width="1052" height="374" rx="12" fill="#2b3340" opacity="0.16" />
+
+  
+  <rect x="4" y="6" width="1052" height="374" rx="11" fill="url(#chassisBase)" stroke="#b8c0cc" stroke-width="1.5" />
+  <rect x="7" y="9" width="1046" height="368" rx="9" fill="url(#carbonCase1)" opacity="0.94" />
+  <rect x="7" y="9" width="1046" height="368" rx="9" fill="url(#carbonCase2)" />
+  <rect x="7" y="9" width="1046" height="368" rx="9" fill="url(#carbonCase3)" />
+  <rect x="7" y="9" width="1046" height="368" rx="9" fill="url(#chassisVignette)" />
+  <rect x="7" y="9" width="1046" height="368" rx="9" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.7" />
+
+  
+  <rect x="14" y="12" width="1032" height="25" rx="4" fill="url(#topTrim)" stroke="#7c8490" stroke-width="1" />
+  <rect x="17" y="16" width="1026" height="18" rx="3" fill="url(#lightbarOff)" />
+  <line x1="20" y1="18.5" x2="1040" y2="18.5" stroke="#ffffff" stroke-width="1.3" opacity="0.85" />
+  <line x1="20" y1="32.5" x2="1040" y2="32.5" stroke="#8c95a3" stroke-width="1" opacity="0.65" />
+
+  
+  <g class="recess">
+    <rect x="20" y="46" width="54" height="54" rx="5" />
+    <rect x="120" y="46" width="204" height="54" rx="5" />
+    <rect x="345" y="46" width="204" height="54" rx="5" />
+    <rect x="570" y="46" width="204" height="54" rx="5" />
+    <rect x="776" y="46" width="54" height="54" rx="5" />
+    <rect x="836" y="46" width="54" height="54" rx="5" />
+    
+    <path d="M 25,108 L 769,108 Q 774,108 774,113 L 774,308 L 819,308 Q 824,308 824,313 L 824,357 Q 824,362 819,362 L 675,362 Q 670,362 670,357 L 670,315 Q 670,310 665,310 L 654,310 Q 649,310 649,315 L 649,357 Q 649,362 644,362 L 25,362 Q 20,362 20,357 L 20,113 Q 20,108 25,108 Z" />
+    
+    <rect x="776" y="108" width="54" height="154" rx="5" />
+    
+    <rect x="836" y="108" width="204" height="254" rx="5" />
+  </g>
+
+  
+  <g transform="translate(898, 48)">
+    <rect width="124" height="50" rx="6" fill="url(#badgeBg)" stroke="#aeb6c2" stroke-width="1.2" />
+    <rect x="3" y="3" width="118" height="44" rx="4" fill="none" stroke="#ffffff" stroke-opacity="0.65" />
+    <use href="#sharkFin" transform="translate(42, 7)" fill="#8b93a0" stroke="#757d8a" stroke-width="0.6" />
+  </g>
+
+  
+  <g transform="translate(1030, 52)">
+    <rect x="-2" y="-2" width="32" height="46" rx="4" fill="#89929f" />
+    <rect width="34" height="42" rx="4" fill="url(#rollerBg)" stroke="#9da6b3" stroke-width="1" />
+    <rect x="1" y="2" width="32" height="38" rx="3" fill="url(#knurl)" />
+  </g>
+
+  
+  <use href="#sharkFin" transform="translate(788, 268) scale(0.85)" fill="#ffffff" stroke="#c0c8d4" stroke-width="0.9" />
+
+  
+  <g id="row-1">
+    <g transform="translate(24,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">ESC</text></g>
+    <g transform="translate(124,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F1</text></g>
+    <g transform="translate(174,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F2</text></g>
+    <g transform="translate(224,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F3</text></g>
+    <g transform="translate(274,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F4</text></g>
+    <g transform="translate(349,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F5</text></g>
+    <g transform="translate(399,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F6</text></g>
+    <g transform="translate(449,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F7</text></g>
+    <g transform="translate(499,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F8</text></g>
+    <g transform="translate(574,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F9</text></g>
+    <g transform="translate(624,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F10</text></g>
+    <g transform="translate(674,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F11</text></g>
+    <g transform="translate(724,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="10" y="19" class="lg-sm">F12</text></g>
+    <g transform="translate(780,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="23" y="23" class="lg-sm lg-c">Delete</text></g>
+    <g transform="translate(840,50)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><rect x="6" y="40.5" width="34" height="3" rx="1.5" class="rim-glint" /><text x="23" y="23" class="lg-sm lg-c">Insert</text></g>
+  </g>
+
+  
+  <g id="row-2">
+    <g transform="translate(24,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">~</text><text x="10" y="28" class="lg">`</text></g>
+    <g transform="translate(74,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">!</text><text x="10" y="29" class="lg-sm">1</text></g>
+    <g transform="translate(124,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">@</text><text x="10" y="29" class="lg-sm">2</text></g>
+    <g transform="translate(174,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">#</text><text x="10" y="29" class="lg-sm">3</text></g>
+    <g transform="translate(224,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">$</text><text x="10" y="29" class="lg-sm">4</text></g>
+    <g transform="translate(274,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">%</text><text x="10" y="29" class="lg-sm">5</text></g>
+    <g transform="translate(324,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">^</text><text x="10" y="29" class="lg-sm">6</text></g>
+    <g transform="translate(374,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">&amp;</text><text x="10" y="29" class="lg-sm">7</text></g>
+    <g transform="translate(424,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">*</text><text x="10" y="29" class="lg-sm">8</text></g>
+    <g transform="translate(474,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">(</text><text x="10" y="29" class="lg-sm">9</text></g>
+    <g transform="translate(524,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">)</text><text x="10" y="29" class="lg-sm">0</text></g>
+    <g transform="translate(574,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">_</text><text x="10" y="29" class="lg-sm">-</text></g>
+    <g transform="translate(624,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="15" class="lg-sub">+</text><text x="10" y="29" class="lg-sm">=</text></g>
+    <g transform="translate(674,112)"><rect width="96" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="88" height="36" rx="4" class="cap" /><rect x="4" y="3" width="88" height="36" rx="4" class="cap-shade" /><text x="48" y="24" class="lg-sm lg-c">← Backspace</text></g>
+    <g transform="translate(780,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="23" y="24" class="lg-sm lg-c">Home</text></g>
+    <g transform="translate(840,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="23" y="18" class="lg-sub lg-c">Num</text><text x="23" y="28" class="lg-sub lg-c">Lock</text></g>
+    <g transform="translate(890,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="11" y="21" class="lg">/</text></g>
+    <g transform="translate(940,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="11" y="23" class="lg">*</text></g>
+    <g transform="translate(990,112)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="12" y="21" class="lg">-</text></g>
+  </g>
+
+  
+  <g id="row-3">
+    <g transform="translate(24,162)"><rect width="71" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="63" height="36" rx="4" class="cap" /><rect x="4" y="3" width="63" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">⇥</text><text x="10" y="28" class="lg-sm">Tab</text></g>
+    <g transform="translate(99,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">Q</text></g>
+    <g transform="translate(149,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">W</text></g>
+    <g transform="translate(199,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">E</text></g>
+    <g transform="translate(249,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">R</text></g>
+    <g transform="translate(299,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">T</text></g>
+    <g transform="translate(349,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">Y</text></g>
+    <g transform="translate(399,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">U</text></g>
+    <g transform="translate(449,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">I</text></g>
+    <g transform="translate(499,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">O</text></g>
+    <g transform="translate(549,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">P</text></g>
+    <g transform="translate(599,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">{</text><text x="10" y="30" class="lg-sm">[</text></g>
+    <g transform="translate(649,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">}</text><text x="10" y="30" class="lg-sm">]</text></g>
+    <g transform="translate(699,162)"><rect width="71" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="63" height="36" rx="4" class="cap" /><rect x="4" y="3" width="63" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">|</text><text x="10" y="30" class="lg-sm">\</text></g>
+    <g transform="translate(780,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="23" y="24" class="lg-sm lg-c">PgUp</text></g>
+    <g transform="translate(840,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">7</text><text x="10" y="33" class="lg-sub">Home</text></g>
+    <g transform="translate(890,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">8</text><text x="10" y="33" class="lg-sub">↑</text></g>
+    <g transform="translate(940,162)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">9</text><text x="10" y="33" class="lg-sub">PgUp</text></g>
+    <g transform="translate(990,162)"><rect width="46" height="96" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="86" rx="4" class="cap" /><rect x="4" y="3" width="38" height="86" rx="4" class="cap-shade" /><text x="23" y="51" class="lg lg-c">+</text></g>
+  </g>
+
+  
+  <g id="row-4">
+    <g transform="translate(24,212)"><rect width="83.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="75.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="75.5" height="36" rx="4" class="cap-shade" /><text x="10" y="24" class="lg-sm">Caps Lock</text></g>
+    <g transform="translate(111.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">A</text></g>
+    <g transform="translate(161.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">S</text></g>
+    <g transform="translate(211.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">D</text></g>
+    <g transform="translate(261.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">F</text></g>
+    <g transform="translate(311.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">G</text></g>
+    <g transform="translate(361.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">H</text></g>
+    <g transform="translate(411.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">J</text></g>
+    <g transform="translate(461.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">K</text></g>
+    <g transform="translate(511.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">L</text></g>
+    <g transform="translate(561.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">:</text><text x="10" y="29" class="lg-sm">;</text></g>
+    <g transform="translate(611.5,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">"</text><text x="10" y="29" class="lg-sm">'</text></g>
+    <g transform="translate(661.5,212)"><rect width="108.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="100.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="100.5" height="36" rx="4" class="cap-shade" /><text x="54" y="24" class="lg-sm lg-c">↵ Enter</text></g>
+    <g transform="translate(780,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="23" y="24" class="lg-sm lg-c">PgDn</text></g>
+    <g transform="translate(840,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">4</text><text x="10" y="33" class="lg-sub">←</text></g>
+    <g transform="translate(890,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">5</text></g>
+    <g transform="translate(940,212)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">6</text><text x="10" y="33" class="lg-sub">→</text></g>
+  </g>
+
+  
+  <g id="row-5">
+    <g transform="translate(24,262)"><rect width="108.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="100.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="100.5" height="36" rx="4" class="cap-shade" /><text x="12" y="24" class="lg-sm">⇧ Shift</text></g>
+    <g transform="translate(136.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">Z</text></g>
+    <g transform="translate(186.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">X</text></g>
+    <g transform="translate(236.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">C</text></g>
+    <g transform="translate(286.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">V</text></g>
+    <g transform="translate(336.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">B</text></g>
+    <g transform="translate(386.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">N</text></g>
+    <g transform="translate(436.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="20" class="lg">M</text></g>
+    <g transform="translate(486.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">&lt;</text><text x="10" y="29" class="lg-sm">,</text></g>
+    <g transform="translate(536.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">&gt;</text><text x="10" y="29" class="lg-sm">.</text></g>
+    <g transform="translate(586.5,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="16" class="lg-sub">?</text><text x="10" y="29" class="lg-sm">/</text></g>
+    <g transform="translate(636.5,262)"><rect width="83.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="75.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="75.5" height="36" rx="4" class="cap-shade" /><text x="12" y="24" class="lg-sm">⇧ Shift</text></g>
+    <g transform="translate(724,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="23" y="25" class="lg lg-c">↑</text></g>
+    <g transform="translate(840,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">1</text><text x="10" y="33" class="lg-sub">End</text></g>
+    <g transform="translate(890,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">2</text><text x="10" y="33" class="lg-sub">↓</text></g>
+    <g transform="translate(940,262)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">3</text><text x="10" y="33" class="lg-sub">PgDn</text></g>
+    <g transform="translate(990,262)"><rect width="46" height="96" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="86" rx="4" class="cap" /><rect x="4" y="3" width="38" height="86" rx="4" class="cap-shade" /><text x="23" y="51" class="lg-sm lg-c">Enter</text></g>
+  </g>
+
+  
+  <g id="row-6">
+    <g transform="translate(24,312)"><rect width="58.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap-shade" /><text x="10" y="24" class="lg-sm">Ctrl</text></g>
+    <g transform="translate(86.5,312)"><rect width="58.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap-shade" /><text x="10" y="24" class="lg-sm">Win</text></g>
+    <g transform="translate(149,312)"><rect width="58.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap-shade" /><text x="10" y="24" class="lg-sm">Alt</text></g>
+    <g transform="translate(211.5,312)"><rect width="308.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="300.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="300.5" height="36" rx="4" class="cap-shade" /><rect x="10" y="40.5" width="288.5" height="3" rx="1.5" class="rim-glint" /></g>
+    <g transform="translate(524,312)"><rect width="58.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap-shade" /><text x="10" y="24" class="lg-sm">Fn</text></g>
+    <g transform="translate(586.5,312)"><rect width="58.5" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap" /><rect x="4" y="3" width="50.5" height="36" rx="4" class="cap-shade" /><text x="10" y="24" class="lg-sm">Ctrl</text></g>
+    <g transform="translate(674,312)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="23" y="25" class="lg lg-c">←</text></g>
+    <g transform="translate(724,312)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="23" y="25" class="lg lg-c">↓</text></g>
+    <g transform="translate(774,312)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="23" y="25" class="lg lg-c">→</text></g>
+    <g transform="translate(840,312)"><rect width="96" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="88" height="36" rx="4" class="cap" /><rect x="4" y="3" width="88" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">0</text><text x="10" y="33" class="lg-sub">Ins</text></g>
+    <g transform="translate(940,312)"><rect width="46" height="46" rx="5" class="skirt" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap" /><rect x="4" y="3" width="38" height="36" rx="4" class="cap-shade" /><text x="10" y="18" class="lg">.</text><text x="10" y="33" class="lg-sub">Del</text></g>
+  </g>
+</svg>
