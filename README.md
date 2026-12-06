@@ -8,11 +8,11 @@ Versão **sanitizada e melhorada** do software oficial **Attack Shark Driver v4 
 
 | Arquivo | SHA-256 |
 |---|---|
-| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (149,2 MB) | `76ba8e954ea132ce9ee19cc7ea36d827cf62a097c014c66158406d1192f7047b` |
+| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (149,2 MB) | `17e48847c9f2f304a3e0d27397041599ec3fbef2e0ac0d4b624fd36c8ce4da02` |
 
 Instala em `%LOCALAPPDATA%\Programs\Attack Shark Driver v4`, só para o seu usuário e sem administrador. Requer Windows 10/11 64-bit. O instalador não é assinado, então o SmartScreen pode avisar (*Mais informações → Executar assim mesmo*).
 
-> As **funcionalidades exclusivas** descritas abaixo fazem parte da revisão **3.2.20-r2**. A release `r1` listada acima é anterior e ainda não as inclui. Para ter tudo agora, gere o instalador (seção “Como gerar o instalador”) ou aguarde a release r2.
+> A release atual (**3.2.20-r2**) inclui todas as funcionalidades exclusivas descritas abaixo.
 
 Para conferir o arquivo baixado:
 ```powershell
