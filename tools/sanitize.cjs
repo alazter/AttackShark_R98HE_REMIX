@@ -90,6 +90,14 @@ const patches = [
   ["ed45e9cc.js", "OLED clock: system Date instead of PowerShell",
    `i.spawnSync("powershell.exe",["get-date -format 'yyyy,MM,dd,HH,mm,ss'"],{encoding:"utf8"}).stdout`,
    '""'],
+  // 6. Hardware monitoring removed (the R98 HE has no screen): build.ps1 drops
+  //    system_info_hid_rs.exe and the LibreHardwareMonitor DLLs. The helper copy in
+  //    %APPDATA%\...\iot_manager still has them from older installs, and the startup check
+  //    "every user-side exe/dll exists in the app" would then fail on every launch and
+  //    recopy everything. Delete those leftovers instead and don't count them.
+  ["index.ddfd561c.js", "startup check ignores/removes the dropped hardware-monitor files",
+   'for(const _ of s){const h=a.relative(t,_);if(!m(h))continue;',
+   'for(const _ of s){const h=a.relative(t,_);if(/^(system_info_hid_rs\\.exe|(Managed)?LibreHardwareMonitor(Lib|Wrapper)?\\.dll|Newtonsoft\\.Json\\.dll|BlackSharp\\.Core\\.dll|DiskInfoToolkit\\.dll|RAMSPDToolkit-NDD\\.dll|HidSharp\\.dll|System\\.(Memory|Buffers|Numerics\\.Vectors|Runtime\\.CompilerServices\\.Unsafe)\\.dll)$/i.test(h)){try{r.unlinkSync(_)}catch{}continue}if(!m(h))continue;'],
 ];
 
 // Locate the three Windows helper implementations by their exact boundaries.

@@ -18,7 +18,7 @@ Objetivo: remover os riscos reais **sem tirar funções do driver**. Os arquivos
 | `rhythm_service.exe` | 3839 | iluminação no ritmo da música |
 | `screen_capture_service.exe` | 3840 | iluminação com a cor da tela |
 | `keyboard_monitor_service.exe` | 3834 | monitor de teclas (hook de teclado) |
-| `system_info_hid_rs.exe` | 3850 | CPU/GPU/disco na tela do teclado (pede administrador) |
+| `system_info_hid_rs.exe` | 3850 | CPU/GPU/disco na tela do teclado (pede administrador). **Removido** (item 15) |
 
 ## Alterações
 
@@ -37,6 +37,7 @@ Objetivo: remover os riscos reais **sem tirar funções do driver**. Os arquivos
 | 12 | O executável do Electron podia ser usado como Node.js genérico (`ELECTRON_RUN_AS_NODE`), e aceitava código via `NODE_OPTIONS` e `--inspect` | `Attack Shark Driver v4.exe` | Fuses: `RunAsNode` desligado, `NODE_OPTIONS` e `--inspect` desligados, **cookies criptografados** (DPAPI). | Mantida. A sessão de login da nuvem fica criptografada em disco. |
 | 13 | `systeminformation.fsSize()` abria `powershell Get-WmiObject Win32_logicaldisk` para ler o espaço em disco | `index.ddfd561c.js` | Trocado por `fs.promises.statfs` nativo, sem processo. A biblioteca `systeminformation` inteira foi removida (junto com o texto `nmcli --show-secrets` que o sandbox apontava). | Mantida. Os valores batem com o WMI em todos os discos testados. |
 | 14 | Laço de conexão ao `iot_manager` dava só 8 tentativas rápidas. No Chromium novo isso acabava em ~4 s, antes de o serviço subir. | `index.ddfd561c.js` | Mínimo de 8 tentativas, e novas tentativas a cada 0,5 s por até 30 s. | Necessário para o Electron 45. Com a mudança, o app conecta ao `iot_manager` aos ~11 s, igual ao Electron 22. |
+| 15 | **Monitoramento de hardware** (`system_info_hid_rs.exe` + LibreHardwareMonitor e dependências .NET) só alimenta a tela de teclados com display (`deviceType.other.screen.canSyncSystemInfo`). O R98 HE não tem tela, então o serviço nunca era iniciado. Mesmo assim, ele pedia administrador e precisava de um driver de kernel para ler sensores | `iot_manager/`, `index.ddfd561c.js` | O `build.ps1` remove o executável e as 6 DLLs, e o download do LibreHardwareMonitor saiu da build. A conferência de arquivos que o app faz ao iniciar passou a apagar essas sobras na cópia em `%APPDATA%Attack Shark Driver v4iot_manager` em vez de recopiar tudo a cada abertura. O item 7 deixa de valer: o WinRing0 e o PawnIO não fazem mais parte do app. | Nenhuma no R98 HE. Só teclados com tela usavam essa função. |
 | 10 | Instalador NSIS original (`tasklist`/`find`, `nsExec`, abre o app sozinho no fim) | instalador | Novo instalador NSIS só para o usuário, sem administrador, sem verificar processos e com "Executar" **desmarcado** no fim. | Mantida. Instala em `%LOCALAPPDATA%\Programs\Attack Shark Driver v4`, igual ao original. |
 
 ## Melhorias de interface (sem perder funções)
@@ -101,12 +102,10 @@ Testado em execução com o R98 HE conectado: todas as páginas nos dois temas, 
 - **"Spawns many processes":** o instalador abria o app no final, o app iniciava os auxiliares e repetia o `netstat`. Resolvido pelos itens 3, 4 e 10.
 
 ## Pendências e limitações
-- **Temperaturas de CPU e placa-mãe exigem o driver PawnIO** instalado no Windows (https://pawnio.eu, assinado, instalação única com administrador). Sem ele, a tela continua mostrando GPU, uso de CPU, memória e disco, mas as temperaturas que dependem de acesso de baixo nível ficam em branco. Com o PawnIO instalado, a função fica completa e sem a vulnerabilidade do WinRing0.
 - **Testado em execução** (Electron 45, perfil novo, teclado conectado): a interface carrega sem exceções de JavaScript. O app copia e inicia `iot_manager_rs` e `common_hid_rs`, conecta aos dois (portas 6015 e 3838) e troca centenas de feature reports HID com o teclado, igual ao Electron 22. Durante o uso não aparece nenhum `cmd`, `powershell`, `netstat` ou `taskkill`.
-- **Ainda não testado em execução:** os serviços de música, cor da tela, monitor de teclas e informações do sistema (este último com o LHM 0.9.6), e a atualização de firmware. Eles só sobem quando a função correspondente é ligada na interface.
+- **Ainda não testado em execução:** os serviços de música, cor da tela, monitor de teclas, e a atualização de firmware. Eles só sobem quando a função correspondente é ligada na interface.
 - O app agora é **64-bit** (Electron x64) e não roda mais em Windows de 32 bits nem em Windows 7/8. O Electron atual exige Windows 10 ou mais novo.
 - Quem já usava o app original vai precisar **fazer login de novo** na nuvem, porque os cookies agora são criptografados. As configurações locais (localStorage) continuam.
-- `system_info_hid_rs.exe` continua pedindo administrador. Foi o fabricante que definiu isso no manifesto, e é exigência do acesso a sensores.
 - A atualização de firmware baixa o arquivo por HTTPS de `api2.rongyuan.tech` sem assinatura própria. Foi mantida porque é uma função do produto.
 - O novo instalador não é assinado. É normal o SmartScreen avisar.
 

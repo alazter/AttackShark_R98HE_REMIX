@@ -67,7 +67,7 @@ Tudo o que existe no driver original continua funcionando. O que segue foi **acr
 
 **Segurança**
 - **Autoatualização remota sem verificação desativada.** O app original baixava um ZIP do servidor e sobrescrevia o próprio código e um `iot_driver.exe`, sem assinatura. A **atualização de firmware do teclado continua**.
-- **Driver de kernel WinRing0 (CVE-2020-14979) removido:** o LibreHardwareMonitor foi atualizado de 0.9.4 para 0.9.6, que usa o driver assinado **PawnIO**.
+- **Monitoramento de hardware removido.** O serviço `system_info_hid_rs.exe` e o LibreHardwareMonitor só existiam para mostrar CPU, GPU e placa-mãe em teclados com tela, que o R98 HE não tem. Com eles saiu também o driver de kernel WinRing0 (CVE-2020-14979) da versão original. Ninguém precisa instalar o PawnIO.
 - **Fim dos comandos de shell:** sem `netstat` em loop, sem `powershell -ExecutionPolicy Bypass` e sem `taskkill` em processos alheios. Tudo foi trocado por código Node nativo.
 - **Electron 22 (2023) → 45.5.0.** Os fuses `RunAsNode`, `NODE_OPTIONS` e `--inspect` foram desligados e os cookies passam a ser criptografados.
 - **Navegação restrita:** a janela com acesso ao Node só abre arquivos locais, e links vão para o navegador do sistema.
@@ -100,7 +100,6 @@ Pré-requisitos no `PATH`: **Node.js ≥ 20** (com npm), **7-Zip** (`7z`) e **NS
 
 O script confere o SHA-256 do original e baixa das fontes oficiais, também conferindo os hashes:
 - Electron 45.5.0 (GitHub `electron/electron`, contra o `SHASUMS256.txt`);
-- LibreHardwareMonitor 0.9.6;
 - `rcedit` 2.0.0 (GitHub `electron/rcedit`).
 
 A build é reproduzível: a partir do mesmo original, os arquivos gerados saem idênticos byte a byte.
@@ -123,7 +122,6 @@ A build é reproduzível: a partir do mesmo original, os arquivos gerados saem i
 | `tools/manifest.cjs` | Gera o manifesto de hashes (original × sanitizado) |
 
 ## Observações
-- **Temperaturas de CPU e placa-mãe** na tela do teclado exigem o driver **PawnIO** instalado (https://pawnio.eu). Sem ele, GPU, uso, memória e disco continuam funcionando.
 - O app agora é **64-bit** e exige **Windows 10 ou mais novo**.
 - O instalador gerado **não é assinado**, então o SmartScreen pode avisar.
 - A **atualização de firmware** baixa o arquivo por HTTPS do servidor do fabricante, como no original. O fabricante não assina esse arquivo.

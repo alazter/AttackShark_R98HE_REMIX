@@ -6,10 +6,9 @@
   Nothing from the vendor is stored in this repository: you supply the original installer, and this
   script downloads the third-party components from their official sources, verifying SHA-256:
     - Electron 45.5.0 win32-x64 (github.com/electron/electron, checked against SHASUMS256.txt)
-    - LibreHardwareMonitor 0.9.6 (github.com/LibreHardwareMonitor) - PawnIO instead of WinRing0
     - rcedit 2.0.0 (github.com/electron/rcedit)
   Steps: extract -> sanitize.cjs -> apply_ui.cjs -> remove elevate.exe / systeminformation ->
-  swap LibreHardwareMonitor -> swap Electron runtime -> icon/version (rcedit) -> fuses -> NSIS installer.
+  remove hardware monitoring (system_info_hid_rs + LibreHardwareMonitor) -> swap Electron runtime -> icon/version (rcedit) -> fuses -> NSIS installer.
 
   Requirements on PATH: node (>= 20), npm, 7z, makensis.
 
@@ -31,11 +30,8 @@ if (-not $CacheDir) { $CacheDir = Join-Path $Root '_cache' }
 
 $ORIGINAL_SHA256 = 'b2550631ba456c2f5fb50390dd811f87c62990ef6d2506097516c8d0a17a450b'
 $ELECTRON_VER    = 'v45.5.0'
-$LHM_URL         = 'https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/download/v0.9.6/LibreHardwareMonitor.zip'
-$LHM_SHA256      = '086d9f1b5a99e643edc2cfaaac16051685b551e4c5ac0b32a57c58c0e529c001'
 $RCEDIT_URL      = 'https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe'
 $RCEDIT_SHA256   = '3e7801db1a5edbec91b49a24a094aad776cb4515488ea5a4ca2289c400eade2a'
-$LHM_DLLS = 'BlackSharp.Core','DiskInfoToolkit','RAMSPDToolkit-NDD','HidSharp','LibreHardwareMonitorLib','System.Memory','System.Buffers','System.Numerics.Vectors','System.Runtime.CompilerServices.Unsafe'
 
 function Step($m) { Write-Host "==> $m" -ForegroundColor Cyan }
 function Need($cmd) { if (-not (Get-Command $cmd -ErrorAction SilentlyContinue)) { throw "'$cmd' not found on PATH" } }
@@ -78,11 +74,13 @@ Remove-Item (Join-Path $App 'node_modules\systeminformation') -Recurse -Force
 $pj = Join-Path $App 'package.json'
 [IO.File]::WriteAllText($pj, ([IO.File]::ReadAllText($pj) -replace '\r?\n\s*"systeminformation": "[^"]+",', ''))
 
-Step 'LibreHardwareMonitor 0.9.6 (PawnIO, no WinRing0)'
-$lhmZip = Join-Path $CacheDir 'LibreHardwareMonitor-0.9.6.zip'; Fetch $LHM_URL $lhmZip $LHM_SHA256
-$lhm = Join-Path $CacheDir 'lhm096'; if (Test-Path $lhm) { Remove-Item $lhm -Recurse -Force }
-Run 7z x $lhmZip "-o$lhm" -y | Out-Null
-foreach ($d in $LHM_DLLS) { Copy-Item (Join-Path $lhm "$d.dll") (Join-Path $App 'iot_manager') -Force }
+Step 'Remove hardware monitoring (the R98 HE has no screen to show it on)'
+# system_info_hid_rs.exe only feeds CPU/GPU/board sensors to keyboards with a built-in screen
+# (gated by deviceType.other.screen.canSyncSystemInfo). It loads LibreHardwareMonitor, which needs
+# a kernel driver for its sensors. Everything below belongs only to that helper.
+$iot = Join-Path $App 'iot_manager'
+'system_info_hid_rs.exe','ManagedLibreHardwareMonitorWrapper.dll','ManagedLibreHardwareMonitor.dll','LibreHardwareMonitorLib.dll','Newtonsoft.Json.dll','HidSharp.dll' |
+  ForEach-Object { Remove-Item (Join-Path $iot $_) -Force }
 
 Step "Electron $ELECTRON_VER runtime"
 $ez = Join-Path $CacheDir "electron-$ELECTRON_VER-win32-x64.zip"
