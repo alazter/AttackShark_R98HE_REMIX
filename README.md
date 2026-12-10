@@ -1,18 +1,26 @@
 # Attack Shark R98 HE — Driver v4 REMIX (sanitizado)
 
+<p align="center">
+
+[![Baixar para Windows](https://img.shields.io/badge/Baixar_para_Windows-instalador_.exe-14b8a6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/alazter/AttackShark_R98HE_REMIX/releases/latest) [![Downloads](https://img.shields.io/github/downloads/alazter/AttackShark_R98HE_REMIX/total?style=for-the-badge&label=Downloads&color=334155)](https://github.com/alazter/AttackShark_R98HE_REMIX/releases)
+
+</p>
+
 Versão **sanitizada e melhorada** do software oficial **Attack Shark Driver v4 3.2.20** (teclado magnético R98 HE), sem perder nenhuma função do driver. Além da limpeza de segurança, traz **recursos que o original não tem**: perfis salvos no computador, atalhos e aviso na tela, preview animado da iluminação, ajuste real de sensibilidade do “Seguir a música”, início silencioso, atualização automática e mais (veja [Funcionalidades exclusivas](#funcionalidades-exclusivas-desta-versão)).
 
 ## Download
 
-**[⬇ Baixar a versão mais recente (Releases)](https://github.com/alazter/AttackShark_R98HE_REMIX/releases/latest)**
+[![Baixar para Windows](https://img.shields.io/badge/Baixar_para_Windows-instalador_.exe-14b8a6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/alazter/AttackShark_R98HE_REMIX/releases/latest) [![Downloads](https://img.shields.io/github/downloads/alazter/AttackShark_R98HE_REMIX/total?style=for-the-badge&label=Downloads&color=334155)](https://github.com/alazter/AttackShark_R98HE_REMIX/releases)
+
+O contador mostra o total de downloads de todas as versões publicadas.
 
 | Arquivo | SHA-256 |
 |---|---|
-| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (147,6 MB) | `6edb59f722a417ccf400cf9ca1532a84c058d70bb88e4c8afc883ef7b2f3ed01` |
+| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (147,7 MB) | `53d05737c8aaeeb00ac6851c059c575bf2d211372095e0a3fb7a95530b52a758` |
 
 Instala em `%LOCALAPPDATA%\Programs\Attack Shark Driver v4`, só para o seu usuário e sem administrador. Requer Windows 10/11 64-bit. O instalador não é assinado, então o SmartScreen pode avisar (*Mais informações → Executar assim mesmo*).
 
-> A release atual (**3.2.20-r3**) inclui todas as funcionalidades exclusivas descritas abaixo.
+> A release atual (**3.2.20-r4**) inclui todas as funcionalidades exclusivas descritas abaixo.
 
 Para conferir o arquivo baixado:
 ```powershell
@@ -39,6 +47,8 @@ Tudo o que existe no driver original continua funcionando. O que segue foi **acr
 ### Perfis
 - **Meus perfis:** guarde quantos perfis quiser no computador (teclas, camada Fn, switches magnéticos, taxa de resposta e efeito de luz). Salvar, renomear, regravar, excluir, clonar e aplicar no teclado. Ao aplicar, o conteúdo que estava no slot não se perde: volta para a lista (ou vira “Backup”).
 - **Perfis ativos e reservas:** os perfis gravados na memória do teclado aparecem com ícone de teclado; os demais ficam só no software. Dá para enviar um perfil do software ao teclado.
+- **Perfil por jogo:** na página **Configurações do teclado** há uma aba nova, **Perfil por jogo**. Marque os jogos que quer usar e escolha o perfil de cada um: enquanto o jogo estiver aberto, o teclado usa esse perfil, e ao fechar ele volta para o perfil padrão (por padrão, o que estava ativo antes). O jogo pode ser escolhido entre os programas abertos, pelo arquivo `.exe` ou digitando o nome do programa. O app só lê o nome dos programas em execução, a cada 5 segundos, e só enquanto houver um jogo marcado.
+- **Bandeja do sistema:** o clique direito mostra os perfis internos do teclado e também os seus perfis salvos, direto no menu.
 - **Seletor “Perfis do teclado”** na página inicial e na de iluminação, com o nome do perfil em uso, nomes editáveis e ajuda (?).
 - **Troca rápida:** menu na bandeja, **atalhos globais** configuráveis (padrão `Ctrl+Alt+1`, `Ctrl+Alt+2`, `Ctrl+Alt+PageDown`) e **aviso na tela** ao trocar (duração e posição configuráveis).
 - **Exportar / importar** (`.json`): perfis salvos, configuração atual, macros e preferências, sem dados de login. Importar só adiciona.
@@ -54,6 +64,7 @@ Tudo o que existe no driver original continua funcionando. O que segue foi **acr
 - **Painel do botão giratório** com as três ações (girar para cima, clique, girar para baixo) e a função de cada uma.
 - **Tecla “Mutar / ativar microfone”:** o fabricante só mostrava “não suportado” no Windows.
 - **Teclas do Discord:** silenciar o microfone ou o áudio **só do Discord**, sem mexer no volume do sistema nem em outros programas.
+- **Botão giratório com 1 e 2 cliques:** na lista de funções do Knob, escolha **Trocar perfil do teclado**. **1 clique** executa uma função à sua escolha (mostrar o perfil atual, microfone, Discord, mudo, play/pausa, próxima ou anterior faixa, ou nada) e **2 cliques seguidos** fazem outra (por padrão, trocar para o próximo perfil, com aviso na tela). As duas escolhas aparecem no card do **Botão Giratório**, ao editar o Clique, e em **Meus perfis → Botão giratório**, e valem para todos os perfis de uma vez. Perfis antigos ganham a função sozinhos e guardam o que o Clique fazia antes como o 1 clique deles.
 - Novo switch **Ice Shark Branco** na lista do R98 HE.
 
 ### Uso diário

@@ -564,3 +564,32 @@ html:not([data-sx-theme="dark"]) #sx-lightsel .it.on { color: #1d8f7a; }
 #sx-music-opts .e i { font-style: normal; }
 #sx-music-opts.tight .e { display: none; }
 #sx-music-opts[hidden] { display: none; }
+
+/* tab "Profile per game" in the keyboard settings (button after the vendor's tabs + panel over the content area) */
+#sx-gametab { position: fixed; z-index: 5; display: none; align-items: center; box-sizing: border-box; white-space: nowrap; cursor: pointer; user-select: none; transition: filter .12s ease; }
+#sx-gametab:hover { filter: brightness(1.3); }
+#sx-gamepanel { position: fixed; z-index: 5; display: none; box-sizing: border-box; overflow: auto; padding: 18px 26px 24px; border-radius: 0 12px 12px 12px; font-size: 14px; font-family: "Source Han Sans SC-Regular", sans-serif; }
+body[data-sx-gametab] #current { background: transparent !important; }
+body[data-sx-gametab] #current [id="#text"] { color: var(--sx-gt-dim) !important; }
+body[data-sx-gametab] #current > :not([id="#text"]) { opacity: 0 !important; }
+#sx-gamepanel h4 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
+#sx-gamepanel p { margin: 0 0 14px; font-size: 13px; opacity: .7; }
+#sx-gamepanel .sx-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 9px 0; font-size: 14px; }
+#sx-gamepanel input[type=text], #sx-gamepanel select { padding: 6px 9px; border-radius: 8px; border: 1px solid rgba(128,128,128,.4); background: rgba(128,128,128,.14); color: inherit; font: inherit; font-size: 13px; min-width: 0; }
+#sx-gamepanel select option { color: #1b1f27; background: #fff; }
+#sx-gamepanel input[type=checkbox] { width: 16px; height: 16px; flex: none; accent-color: #3fbfa6; }
+#sx-gamepanel button { padding: 7px 14px; border: 0; border-radius: 9px; background: rgba(128,128,128,.25); color: inherit; cursor: pointer; font: inherit; font-size: 13px; }
+#sx-gamepanel button:hover { background: rgba(128,128,128,.38); }
+#sx-gamepanel .sx-games { margin: 12px 0; }
+#sx-gamepanel .sx-grow { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+#sx-gamepanel .sx-grow input[type=text] { flex: 1 1 0; }
+#sx-gamepanel .sx-grow select { flex: 0 0 210px; }
+#sx-gamepanel .sx-x { padding: 3px 11px; font-size: 18px; line-height: 1.2; }
+#sx-gamepanel .sx-empty { margin: 8px 0; opacity: .6; }
+
+/* 1 click / 2 clicks of the knob Click, inside the knob card while the Click is being configured */
+#sx-knob .sx-knob-click { margin: 6px 0 2px; padding-top: 6px; border-top: 1px solid rgba(128,128,128,.25); }
+#sx-knob .sx-kc-row { display: flex; flex-direction: column; gap: 2px; margin: 0 0 6px; font-size: 11px; }
+#sx-knob .sx-kc-row span { opacity: .7; }
+#sx-knob .sx-kc-row select { width: 100%; padding: 4px 6px; border-radius: 7px; border: 1px solid rgba(128,128,128,.4); background: rgba(128,128,128,.12); color: inherit; font: inherit; font-size: 12px; }
+#sx-knob .sx-kc-row select option { color: #1b1f27; background: #fff; }

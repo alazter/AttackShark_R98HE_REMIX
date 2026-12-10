@@ -15,6 +15,12 @@ Pedidos ainda não feitos ou ainda não confirmados.
 - [ ] Login continua após desligar o computador (já confirmado ao reabrir o app).
 - [ ] Atualização de firmware e serviços de música, cor da tela e informações do sistema (nunca testados).
 
+## Fluidez da navegação (r4)
+- A r4 corrigiu as duas maiores causas de lentidão (programa de jogos iniciado a cada 5 s e a lista de perfis varrendo a página inteira) e a busca do assistente de IA, que agora só roda nas últimas páginas.
+- **Se o usuário reclamar de falta de fluidez:** abordar a otimização maior do teclado. O desenho do teclado tem cerca de 27.700 elementos SVG (8 versões do teclado, em 3 camadas) e custa de 2 a 2,6 s por troca de página no teclado e no Fn. A ideia é o app construir só as versões de que precisa na hora, no trecho do fabricante que monta o teclado (`hydrateKeyboard`).
+- Não esconder essas versões com `display: none`: foi testado e a seleção de teclas deixa de funcionar.
+- Depois de mexer nisso, testar seleção de teclas, passar o mouse, teclas modificadas e o card do knob.
+
 ## Limitações conhecidas
 - O preview de iluminação é uma simulação; o desenho de cada efeito pode diferir do teclado.
 - Cores personalizadas tecla a tecla não são guardadas nos perfis salvos.

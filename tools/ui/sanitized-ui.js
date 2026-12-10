@@ -452,12 +452,14 @@
     if (p === undefined) { if (now - aiAt < 3000) return false; aiAt = now; return true; }
     if (p !== aiLastPage) { aiLastPage = p; aiTries = 8; }
     if (p === aiPage) { if (now - aiAt < 3000) return false; aiAt = now; return true; }
+    if (aiPage !== undefined) return false; // the row only lives on the page where its header was found: no lookups on the other pages
+    if (p < 7) return false; // "More" is one of the last pages of the side menu (index 9 here); keyboard, Fn, macro and lighting never need the whole-page lookup
     if (aiTries > 0) { aiTries--; return true; }
     return false;
   }
   function injectAiRow() {
-    let header = null;
-    for (const t of START_TITLES) { header = doc.evaluate(`//*[normalize-space(text())=${JSON.stringify(t)}]`, doc.body, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue; if (header) break; }
+    // one traversal for every language (it used to be one whole-document lookup per language)
+    const header = doc.evaluate("//*[" + START_TITLES.map((t) => `normalize-space(text())=${JSON.stringify(t)}`).join(" or ") + "]", doc.body, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
     if (!header) return;
     aiPage = pageNow();
     let card = header.parentElement;

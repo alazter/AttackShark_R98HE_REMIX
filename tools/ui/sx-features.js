@@ -391,6 +391,13 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
       arrowUi(z && btns[idx] ? btns[idx].getBoundingClientRect() : null, z ? z.r : null);
     }
     const cb = knobCard.querySelector(".sx-knob-cancel"); if (cb) cb.style.display = anySel ? "" : "none";
+    { // while the Click is being configured: what 1 click and 2 clicks do (the same for every profile)
+      const want = !!g.keyboardState?.keys?.[codes[1]]?.isSelected && !!window.__sxKnobClick;
+      let box = knobCard.querySelector(".sx-knob-click");
+      if (want && (!box || box.dataset.lang !== lang())) { box?.remove(); const inner = window.__sxKnobClick(); if (inner) { box = doc.createElement("div"); box.className = "sx-knob-click"; box.dataset.lang = lang(); box.appendChild(inner); knobCard.insertBefore(box, cb); } else box = null; }
+      if (box) box.style.display = want ? "" : "none";
+      if (!want && box) box.remove(); // rebuilt next time, so it shows the current values
+    }
     { // the backup card sits right under the knob card (hidden while a knob action is being configured: the Cancel button takes that place)
       const kr = knobCard.getBoundingClientRect();
       backupUi(!anySel && kr.width > 0, { left: Math.round(kr.left), top: Math.round(kr.bottom + 8) });
@@ -523,6 +530,7 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
   let micBusy = false;
   // Called when the keyboard reports the "microphone" key (the vendor app only showed "not supported").
   window.__sxMicToggle = () => {
+    if (Date.now() - (window.__sxProfileKeyAt || 0) < 5000) return; // echo of the "Switch keyboard profile" press, not the microphone key
     if (micBusy) return; micBusy = true;
     const T = MIC[lang()] || MIC.en;
     try {

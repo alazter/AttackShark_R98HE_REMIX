@@ -36,10 +36,10 @@
   }[lang() === "pt" ? "pt" : "en"]);
   const message = (e) => T().errors[e?.code] || T().errors.other;
 
-  const DEFAULTS = { overlay: true, seconds: 3, position: "bottom-center", hotkeys: true, autosave: true, next: "Control+Alt+PageDown", keys: ["Control+Alt+1", "Control+Alt+2", "Control+Alt+3", "Control+Alt+4"], names: {} };
+  const DEFAULTS = { overlay: true, seconds: 3, position: "bottom-center", hotkeys: true, autosave: true, next: "Control+Alt+PageDown", keys: ["Control+Alt+1", "Control+Alt+2", "Control+Alt+3", "Control+Alt+4"], names: {}, knobDbl: "next", knobOne: {}, gamesOn: true, games: [], gameDefault: "prev" };
   function cfg() {
     let c = {}; try { c = JSON.parse(lsGet("sx-profile-settings") || "{}"); } catch {}
-    return { ...DEFAULTS, ...c, keys: Array.isArray(c.keys) ? c.keys : [...DEFAULTS.keys], names: c.names || {} };
+    return { ...DEFAULTS, ...c, keys: Array.isArray(c.keys) ? c.keys : [...DEFAULTS.keys], names: c.names || {}, knobOne: c.knobOne || {}, games: Array.isArray(c.games) ? c.games : [] };
   }
   const save = (c) => { lsSet("sx-profile-settings", JSON.stringify(c)); lastSent = ""; };
 
@@ -63,6 +63,9 @@
     const c = cfg();
     const p = await L().apply(id, replacedName || T().backupName.replace("{slot}", nameOf(c, d.id, d.current)));
     lastSent = "";
+    if (p.knobOne) { // the saved profile carries its own 1-click function: it becomes the one of the keyboard profile it was written to
+      const n = device(), k = cfg(); if (n) { k.knobOne[n.id] = k.knobOne[n.id] || {}; k.knobOne[n.id][n.current] = p.knobOne; save(k); }
+    }
     if (c.overlay) notify(c, p.name, T().applied);
     return p;
   }
@@ -87,9 +90,299 @@
     if (Number.isInteger(next) && next >= 0 && next < d.count && next !== d.current) d.g.板载 = next; // the app writes it to the keyboard
   }
 
+  /* Function "Switch keyboard profile" (vendor function list, e.g. on the knob click). The keyboard reports each press and the vendor
+   * code calls window.__sxProfileKey, so the app decides what the presses mean:
+   *   - one press: the action chosen for the ACTIVE profile (default: show the profile in the on-screen notice);
+   *   - two quick presses: one action for ALL profiles (default: switch to the next onboard profile).
+   * A single press waits a moment to know whether a second one follows. */
+  const PRESS_GAP = 400;
+  const KNOB_ACTIONS = ["show", "next", "mic", "discord-mic", "discord-audio", "mute", "playpause", "next-track", "prev-track", "stop", "none"];
+  const KNOB_KEYS = { mute: "mute", playpause: "playpause", "next-track": "next", "prev-track": "prev", stop: "stop" }; // -> sx-mic.exe key <name>
+  const KT = () => ({
+    pt: { title: "Botão giratório: função “Trocar perfil do teclado”", hint: "O clique do knob avisa o app, e o app decide pelo número de cliques. O 1 clique e os 2 cliques valem para todos os perfis de uma vez (os do teclado e os salvos no computador). Ao escolher uma função nova, ela passa a valer em todos.",
+      dbl: "2 cliques (todos os perfis)", one: "1 clique (todos os perfis)", mixed: "Diferente em cada perfil (mantém o de cada um)", acts: { show: "Mostrar o perfil atual", next: "Trocar para o próximo perfil", mic: "Microfone: mutar / ativar", "discord-mic": "Discord: microfone", "discord-audio": "Discord: áudio", mute: "Volume: mudo", playpause: "Mídia: play / pausa", "next-track": "Mídia: próxima faixa", "prev-track": "Mídia: faixa anterior", stop: "Mídia: parar", none: "Nenhuma ação" } },
+    en: { title: "Knob: “Switch keyboard profile” function", hint: "The knob click tells the app and the app decides by the number of clicks. One click and two clicks apply to all profiles at once (the keyboard's and the ones saved on the computer). A new choice is used by all of them.",
+      dbl: "2 clicks (all profiles)", one: "1 click (all profiles)", mixed: "Different in each profile (keeps each one's)", acts: { show: "Show the current profile", next: "Switch to the next profile", mic: "Microphone: mute / unmute", "discord-mic": "Discord: microphone", "discord-audio": "Discord: audio", mute: "Volume: mute", playpause: "Media: play / pause", "next-track": "Media: next track", "prev-track": "Media: previous track", stop: "Media: stop", none: "No action" } },
+  }[lang() === "pt" ? "pt" : "en"]);
+  /* Profiles made before the function existed: it is added to their Click, and what the Click did before (mute, microphone, Discord...)
+   * becomes that profile's 1-click action, so nothing has to be set up again. Saved profiles only; the keyboard's own slots get it
+   * when the profile is applied or assigned in the function list. */
+  const OLD_CLICK = { "麦克风开关": "mic", "Discord麦克风": "discord-mic", "Discord音频": "discord-audio", "静音": "mute", "播放暂停": "playpause", "下一曲": "next-track", "上一曲": "prev-track", "停止": "stop", "": "mute" };
+  let knobMigrated = "";
+  function migrateKnob(d) {
+    if (!L() || knobMigrated === d.id + "|" + L().revision) return; knobMigrated = d.id + "|" + L().revision;
+    try {
+      const codes = d.g.getCurrentDevice()?.deviceType?.other?.knobKeyCodes || [];
+      if (!codes.some((x) => /VolumeMute$/.test(x))) return;
+      const n = L().migrateKnob(d.id, 50389504, "切换键盘档案", (old) => OLD_CLICK[old]); // 50389504 = hid code of the Mute (knob click) key
+      if (n) console.info("sx knob: migrated", n, "saved profiles");
+    } catch (e) { console.warn("sx knob migrate", e); }
+  }
+  let presses = 0, pressTimer = 0, pressBusy = false;
+  window.__sxProfileKey = () => {
+    window.__sxProfileKeyAt = Date.now(); // the keyboard also reports a "microphone" key a moment after this press (see __sxMicToggle)
+    presses++; clearTimeout(pressTimer);
+    pressTimer = setTimeout(() => { const n = presses; presses = 0; knobPress(n >= 2).catch((x) => console.warn("sx profile key", x)); }, PRESS_GAP);
+  };
+  function pressMediaKey(name) {
+    try {
+      const path = window.require("path"), { execFile } = window.require("child_process");
+      const root = window.require("@electron/remote").app.getAppPath();
+      execFile(path.join(root, "sx", "sx-mic.exe"), ["key", name], { windowsHide: true, timeout: 5000 }, () => {});
+    } catch (x) { console.warn("sx media key", x); }
+  }
+  async function knobPress(double) {
+    const d = device(); if (!d || pressBusy) return;
+    const c = cfg(), action = double ? c.knobDbl : (c.knobOne[d.id] && c.knobOne[d.id][d.current]) || "show";
+    if (action === "mic") window.__sxMicToggle?.();
+    else if (action === "discord-mic") window.__sxDiscord?.(1);
+    else if (action === "discord-audio") window.__sxDiscord?.(2);
+    else if (KNOB_KEYS[action]) pressMediaKey(KNOB_KEYS[action]);
+    else if (action === "show" || action === "next") await knobProfile(action === "show", d);
+  }
+  async function knobProfile(onlyShow, d) {
+    pressBusy = true;
+    try {
+      const c = cfg(), t = T();
+      const show = (i) => notify(c, nameOf(c, d.id, i), `${t.active} · ${i + 1}/${d.count}`);
+      if (onlyShow || d.count < 2 || L()?.working) { show(d.current); return; }
+      const next = (d.current + 1) % d.count;
+      if (seen) seen.current = next; // sync() must not show a second notice for this change
+      switchTo(next);
+      for (const end = Date.now() + 5000; Date.now() < end; await new Promise((r) => setTimeout(r, 120))) {
+        const n = device(); if (n && n.current === next) { show(next); return; }
+      }
+      const n = device(), now = n ? n.current : d.current; // the keyboard did not switch: say which profile is really active
+      if (seen) seen.current = now;
+      show(now);
+    } finally { pressBusy = false; }
+  }
+  // settings section of the "Profiles and shortcuts" window
+  // the two selects (1 click / 2 clicks), used in the profiles window and in the knob card of the keyboard page
+  function knobPickers(c, d, layout) {
+    const k = KT();
+    const pick = (value, onChange, extra) => {
+      const s = el("select"); if (extra) s.append(el("option", { value: "mixed", textContent: extra, selected: value === "mixed" }));
+      for (const a of KNOB_ACTIONS) s.append(el("option", { value: a, textContent: k.acts[a], selected: a === value }));
+      s.addEventListener("change", () => { if (s.value !== "mixed") onChange(s.value); }); return s;
+    };
+    const slots = Array.from({ length: d.count }, (_, i) => (c.knobOne[d.id] && c.knobOne[d.id][i]) || "show");
+    const all = [...slots, ...mine(d.id).map((p) => p.knobOne || "show")], same = all.every((v) => v === all[0]);
+    const row = (label, select) => el("label", { className: layout === "card" ? "sx-kc-row" : "sx-line" }, el("span", { textContent: label }), select);
+    return el("div", { className: "sx-knob-rows" },
+      row(k.one, pick(same ? all[0] : "mixed", (v) => { c.knobOne[d.id] = Object.fromEntries(slots.map((_, i) => [i, v])); L()?.setKnobOne(d.id, v); save(c); }, same ? "" : k.mixed)),
+      row(k.dbl, pick(c.knobDbl, (v) => { c.knobDbl = v; save(c); })));
+  }
+  window.__sxKnobClick = () => { const d = device(); return d ? knobPickers(cfg(), d, "card") : null; };
+  function knobSection(c, d) {
+    const k = KT();
+    return el("div", {}, el("h4", { textContent: k.title }), el("p", { textContent: k.hint }), knobPickers(c, d, "dialog"));
+  }
+
+  /* ------------------------------------------------ profile per game
+   * The user ticks the games they want and picks a profile for each. While one of them is running the keyboard uses that profile;
+   * when it closes the keyboard goes back to the default profile (by default: the one that was active before the game).
+   * Running programs are read by sx\sx-procs.exe (names only), every few seconds, and only while there is a ticked game. */
+  const GAME_POLL = 5000, GAME_GRACE = 2; // a game has to be missing for 2 checks in a row (launchers restart processes)
+  const GT = () => ({
+    pt: { title: "Perfil por jogo", hint: "Marque os jogos que quer usar e escolha o perfil de cada um. Enquanto o jogo estiver aberto, o teclado usa esse perfil. Ao fechar, volta para o perfil padrão.",
+      enable: "Trocar de perfil automaticamente ao abrir um jogo", dflt: "Perfil padrão (ao fechar o jogo)", prev: "O que estava ativo antes do jogo", name: "Nome do jogo", exe: "programa.exe",
+      open: "Programas abertos agora", pick: "Escolha um programa aberto…", add: "Adicionar", addBlank: "Adicionar outro", remove: "Remover", on: "Ativar este jogo", started: "Jogo aberto: {g}", ended: "Jogo fechado: {g}",
+      empty: "Nenhum jogo na lista ainda.", saved: "salvo", refresh: "Atualizar lista", browse: "Escolher o .exe do jogo…", exeFilter: "Programas (.exe)",
+      hint2: "Se o jogo não aparecer na lista de programas abertos, escolha o arquivo .exe dele ou digite o nome do programa." },
+    en: { title: "Profile per game", hint: "Tick the games you want and choose a profile for each. While the game is running the keyboard uses that profile. When it closes it goes back to the default profile.",
+      enable: "Switch profile automatically when a game opens", dflt: "Default profile (when the game closes)", prev: "The one that was active before the game", name: "Game name", exe: "program.exe",
+      open: "Programs running now", pick: "Pick a running program…", add: "Add", addBlank: "Add another", remove: "Remove", on: "Use this game", started: "Game opened: {g}", ended: "Game closed: {g}",
+      empty: "No games in the list yet.", saved: "saved", refresh: "Refresh list", browse: "Choose the game's .exe…", exeFilter: "Programs (.exe)",
+      hint2: "If the game is not in the list of running programs, choose its .exe file or type the program name." },
+  }[lang() === "pt" ? "pt" : "en"]);
+  function procList(mode) {
+    return new Promise((resolve) => {
+      try {
+        const path = window.require("path"), { execFile } = window.require("child_process");
+        const root = window.require("@electron/remote").app.getAppPath();
+        execFile(path.join(root, "sx", "sx-procs.exe"), [mode], { windowsHide: true, timeout: 6000, maxBuffer: 1 << 20, encoding: "utf8" },
+          (err, out) => resolve(err ? null : String(out).split(/\r?\n/).filter(Boolean)));
+      } catch { resolve(null); }
+    });
+  }
+  const isSaved = (t) => typeof t === "string" && t.startsWith("saved:");
+  const targetOk = (d, t) => (isSaved(t) ? mine(d.id).some((p) => "saved:" + p.id === t) : Number.isInteger(Number(t)) && Number(t) >= 0 && Number(t) < d.count && t !== "" && t !== null);
+  function goTarget(c, d, target, game, kind) {
+    if (!targetOk(d, target)) return;
+    if (isSaved(target)) {
+      if (L()?.activeId() !== target.slice(6)) { switchTo(target); return; } // applying shows its own notice
+      const p = mine(d.id).find((x) => "saved:" + x.id === target); // already the active one: nothing to write, only the notice
+      if (c.overlay && p) notify(c, p.name, (kind === "start" ? GT().started : GT().ended).replace("{g}", game));
+      return;
+    }
+    const i = Number(target), k = GT();
+    if (i !== d.current) { if (seen) seen.current = i; switchTo(i); }
+    if (c.overlay) notify(c, nameOf(c, d.id, i), (kind === "start" ? k.started : k.ended).replace("{g}", game));
+  }
+  // One sx-procs.exe stays open ("watch") and sends the list of running programs every 3 s. Starting a program from the page freezes it
+  // for a moment on Windows, so it is started once, and only while a game is ticked.
+  let procWatch = null, procBuf = "", procSnap = null, procLines = [];
+  function stopProcWatch() { if (procWatch) { try { procWatch.stdin.end(); procWatch.kill(); } catch {} procWatch = null; procSnap = null; procBuf = ""; procLines = []; } }
+  function startProcWatch() {
+    if (procWatch) return;
+    try {
+      const path = window.require("path"), { spawn } = window.require("child_process");
+      const root = window.require("@electron/remote").app.getAppPath();
+      const ch = spawn(path.join(root, "sx", "sx-procs.exe"), ["watch"], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+      procWatch = ch; ch.stdout.setEncoding("utf8");
+      ch.stdout.on("data", (s) => {
+        procBuf += s; let i;
+        while ((i = procBuf.indexOf("\n")) >= 0) {
+          const line = procBuf.slice(0, i).replace(/\r$/, ""); procBuf = procBuf.slice(i + 1);
+          if (line) procLines.push(line.trim().toLowerCase());
+          else { procSnap = new Set(procLines); procLines = []; gameTick().catch((e) => console.warn("sx game", e)); } // an empty line ends one list
+        }
+      });
+      ch.on("exit", () => { if (procWatch === ch) { procWatch = null; procSnap = null; } });
+      ch.on("error", () => { if (procWatch === ch) procWatch = null; });
+      window.addEventListener("beforeunload", stopProcWatch);
+    } catch (e) { console.warn("sx procs", e); procWatch = null; }
+  }
+  let gameRule = null, gameBefore = null, gameMissing = 0, gameBusy = false;
+  async function gameTick() {
+    if (gameBusy) return;
+    const c = cfg(), d = device();
+    const rules = c.gamesOn ? c.games.filter((g) => g && g.on && g.exe) : [];
+    if (!d || (!rules.length && !gameRule) || L()?.working || pressBusy || !procSnap) return;
+    gameBusy = true;
+    try {
+      const running = procSnap;
+      const rule = rules.find((g) => running.has(String(g.exe).trim().toLowerCase()));
+      if (rule) {
+        gameMissing = 0;
+        if (!gameRule || gameRule.exe !== rule.exe || gameRule.target !== rule.target) {
+          if (!gameRule) gameBefore = L()?.activeId() ? "saved:" + L().activeId() : d.current; // what to come back to
+          gameRule = rule; goTarget(c, d, rule.target, rule.name || rule.exe, "start");
+        }
+      } else if (gameRule && ++gameMissing >= GAME_GRACE) {
+        const back = c.gameDefault === "prev" || c.gameDefault === undefined || c.gameDefault === null ? gameBefore : c.gameDefault, done = gameRule;
+        gameRule = null; gameBefore = null; gameMissing = 0;
+        goTarget(c, d, back, done.name || done.exe, "end");
+      }
+    } finally { gameBusy = false; }
+  }
+  setInterval(() => { // starts or stops the watcher; no program is started while no game is ticked
+    const c = cfg(); const need = c.gamesOn && c.games.some((g) => g && g.on && g.exe);
+    if (need) startProcWatch(); else if (!gameRule) stopProcWatch();
+  }, GAME_POLL);
+
+  // settings section of the "Profiles and shortcuts" window
+  function gamesSection(c, d) {
+    const k = GT();
+    const targets = () => [...Array.from({ length: d.count }, (_, i) => [String(i), nameOf(c, d.id, i)]), ...mine(d.id).map((p) => ["saved:" + p.id, `${p.name} (${k.saved})`])];
+    const select = (opts, value, onChange) => {
+      const s = el("select"); for (const [v, label] of opts) s.append(el("option", { value: v, textContent: label, selected: String(v) === String(value) }));
+      s.addEventListener("change", () => onChange(s.value)); return s;
+    };
+    const enable = el("input", { type: "checkbox", checked: c.gamesOn });
+    enable.addEventListener("change", () => { c.gamesOn = enable.checked; save(c); });
+    const dflt = select([["prev", k.prev], ...targets()], c.gameDefault ?? "prev", (v) => { c.gameDefault = v; save(c); });
+    const list = el("div", { className: "sx-games" });
+    const draw = () => {
+      list.replaceChildren();
+      if (!c.games.length) list.append(el("p", { className: "sx-empty", textContent: k.empty }));
+      c.games.forEach((g, i) => {
+        const on = el("input", { type: "checkbox", checked: !!g.on, title: k.on });
+        on.addEventListener("change", () => { g.on = on.checked; save(c); });
+        const name = el("input", { type: "text", maxLength: 40, value: g.name || "", placeholder: k.name });
+        name.addEventListener("change", () => { g.name = name.value.trim(); save(c); });
+        const exe = el("input", { type: "text", maxLength: 80, value: g.exe || "", placeholder: k.exe, spellcheck: false });
+        exe.addEventListener("change", () => { g.exe = exe.value.trim().toLowerCase(); if (g.exe && !/\.exe$/.test(g.exe)) g.exe += ".exe"; exe.value = g.exe; save(c); });
+        const target = select(targets(), targetOk(d, g.target) ? g.target : String(d.current), (v) => { g.target = v; save(c); });
+        const del = el("button", { type: "button", textContent: "×", title: k.remove, className: "sx-x" });
+        del.addEventListener("click", () => { c.games.splice(i, 1); save(c); draw(); });
+        list.append(el("div", { className: "sx-grow" }, on, name, exe, target, del));
+      });
+    };
+    const add = (exe, name) => {
+      const other = Array.from({ length: d.count }, (_, i) => i).find((i) => i !== d.current);
+      c.games.push({ on: true, name: name || "", exe: exe || "", target: String(other === undefined ? d.current : other) }); save(c); draw();
+    };
+    const open = el("select"); open.append(el("option", { value: "", textContent: k.pick }));
+    const fill = async () => {
+      const rows = await procList("windows"); open.replaceChildren(el("option", { value: "", textContent: k.pick }));
+      for (const line of (rows || []).sort()) { const [exe, ...t] = line.split("|"); open.append(el("option", { value: exe, textContent: `${t.join("|").slice(0, 60)} (${exe})` })); }
+    };
+    open.addEventListener("change", () => { if (!open.value) return; const o = open.selectedOptions[0].textContent.replace(/ \(.*\)$/, ""); add(open.value, o); open.value = ""; });
+    fill();
+    const refresh = el("button", { type: "button", textContent: k.refresh }); refresh.addEventListener("click", fill);
+    const blank = el("button", { type: "button", textContent: k.addBlank }); blank.addEventListener("click", () => add("", ""));
+    // the game is not in the list (not running, or no window): the user points to its .exe
+    const browse = el("button", { type: "button", textContent: k.browse });
+    browse.addEventListener("click", async () => {
+      try {
+        const { dialog, getCurrentWindow } = window.require("@electron/remote");
+        const r = await dialog.showOpenDialog(getCurrentWindow(), { title: k.browse, properties: ["openFile"], filters: [{ name: k.exeFilter, extensions: ["exe"] }] });
+        if (r.canceled || !r.filePaths || !r.filePaths[0]) return;
+        const file = window.require("path").basename(r.filePaths[0]);
+        add(file.toLowerCase(), file.replace(/\.exe$/i, ""));
+      } catch (e) { console.warn("sx game exe", e); }
+    });
+    draw();
+    return el("div", {}, el("h4", { textContent: k.title }), el("p", { textContent: k.hint }),
+      el("label", { className: "sx-line" }, enable, el("span", { textContent: k.enable })),
+      el("label", { className: "sx-line" }, el("span", { textContent: k.dflt }), dflt),
+      list, el("div", { className: "sx-line" }, open, refresh, browse, blank), el("p", { textContent: k.hint2 }));
+  }
+
+  /* ------------------------------------------------ tab "Profile per game" inside "Keyboard settings"
+   * The vendor draws its tab row itself, so the extra tab is a fixed button placed right after the last one and its panel a fixed
+   * layer over the content area (the vendor nodes are not touched; the vendor's own selected tab is only dimmed with a CSS rule while
+   * this tab is open). Colours and font come from the vendor's tabs, so it follows the light and dark themes. */
+  let gtTab = null, gtPanel = null, gtOpen = false, gtColors = null;
+  function gtHide() {
+    if (gtTab) gtTab.style.display = "none";
+    if (gtPanel) gtPanel.style.display = "none";
+    doc.body.removeAttribute("data-sx-gametab"); gtOpen = false;
+  }
+  function gtSelect(on) {
+    gtOpen = on;
+    if (on) { const d = device(); if (d && gtPanel) gtPanel.replaceChildren(gamesSection(cfg(), d)); }
+    gtTick();
+  }
+  function gtTick() {
+    const w = doc.getElementById("bottom-wrapper-container"), bar = w && w.children[0], content = w && w.children[1], d = device();
+    if (!w || !bar || !content || bar.children.length < 2 || !w.getClientRects().length || !d || doc.hidden) { if (gtTab) gtHide(); return; }
+    const kids = [...bar.children], last = kids[kids.length - 1], lr = last.getBoundingClientRect(), cr = content.getBoundingClientRect();
+    const textOf = (n) => n.querySelector("[id='#text']") || n;
+    const cur = bar.querySelector("#current"), other = kids.find((k) => !k.contains(cur)) || last;
+    if (!cur || !lr.width) { if (gtTab) gtHide(); return; }
+    if (!gtTab) {
+      gtTab = el("div", { id: "sx-gametab", role: "tab" });
+      gtTab.addEventListener("click", () => gtSelect(true));
+      gtPanel = el("div", { id: "sx-gamepanel" });
+      doc.body.append(gtTab, gtPanel);
+      // a click on one of the vendor's own tabs closes this one (the vendor then switches its tab as usual)
+      doc.addEventListener("mousedown", (e) => { if (gtOpen && e.target.closest && !e.target.closest("#sx-gametab")) { const b = doc.getElementById("bottom-wrapper-container"); if (b && b.children[0] && b.children[0].contains(e.target)) gtSelect(false); } }, true);
+      window.addEventListener("resize", () => setTimeout(gtTick, 120));
+    }
+    const label = GT().title; if (gtTab.textContent !== label) gtTab.textContent = label;
+    const font = getComputedStyle(textOf(last)), box = getComputedStyle(cur);
+    // colours are read while this tab is closed: when it is open the CSS rule dims the vendor's selected tab
+    if (!gtOpen || !gtColors) gtColors = { bg: box.backgroundColor, fg: getComputedStyle(textOf(cur)).color, dim: getComputedStyle(textOf(other)).color, pad: parseFloat(box.paddingLeft) || 14 };
+    const { bg: selBg, fg: selFg, dim, pad: padX } = gtColors;
+    doc.documentElement.style.setProperty("--sx-gt-dim", dim);
+    Object.assign(gtTab.style, { display: "flex", left: lr.right + "px", top: lr.top + "px", height: lr.height + "px", padding: `0 ${padX}px`,
+      fontFamily: font.fontFamily, fontSize: font.fontSize, fontWeight: font.fontWeight, lineHeight: font.lineHeight,
+      color: gtOpen ? selFg : dim, background: gtOpen ? selBg : "transparent", borderRadius: "12px 12px 0 0" });
+    if (gtOpen) {
+      Object.assign(gtPanel.style, { display: "block", left: cr.left + "px", top: cr.top + "px", width: cr.width + "px", height: cr.height + "px", background: selBg, color: selFg });
+      doc.body.setAttribute("data-sx-gametab", "1");
+      if (!gtPanel.firstChild) gtPanel.replaceChildren(gamesSection(cfg(), d));
+    } else { gtPanel.style.display = "none"; doc.body.removeAttribute("data-sx-gametab"); }
+  }
+  setInterval(gtTick, 400);
+
   let lastSent = "", seen = null, paused = false, failed = [];
   function sync() {
     const d = device(); if (!d) return;
+    migrateKnob(d);
     const c = cfg(), t = T();
     // notice on any change of the active onboard profile (tray, hotkey, app dropdown or keyboard key)
     if (!seen || seen.id !== d.id) seen = { id: d.id, current: d.current, since: Date.now() };
@@ -287,6 +580,7 @@
       el("h4", { textContent: t.shortcuts }), check("hotkeys", t.hotkeys), check("overlay", t.overlay),
       el("label", { className: "sx-line" }, el("span", { textContent: t.seconds }), seconds),
       el("label", { className: "sx-line" }, el("span", { textContent: t.position }), position, test),
+      knobSection(c, d),
       el("h4", { textContent: t.backup }), el("p", { textContent: t.backupHint }), el("div", { className: "sx-line" }, doExport, doImport),
       el("div", { className: "sx-foot" }, status, button(t.close, close, "primary")));
     const wrap = el("div", { id: "sx-dialog" }, box);
@@ -375,7 +669,7 @@
   function showTipLater(b) { hideTip(); tipTimer = setTimeout(() => showTipNow(b), 1000); }
   const selT = () => SEL_TXT[lang() === "pt" ? "pt" : "en"];
   const KB_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/></svg>';
-  let menuIndex = -1, selTip = null;
+  let menuIndex = -1, menuAt = 0, selTip = null;
   const rowOf = (span) => span.closest('div[style*="padding: 8px 12px"]');
   function showName(host, text, cls) { // host = the vendor element whose text is hidden; my label sits over it
     const sel = ":scope > ." + cls.trim().split(/\s+/).join("."); // "a b" must become ".a.b": the class list as it is never matched, so a new copy was added on every pass
@@ -384,7 +678,15 @@
     if (!lab) { lab = doc.createElement("span"); lab.className = cls; host.appendChild(lab); }
     if (lab.textContent !== text) lab.textContent = text; return lab;
   }
+  // the vendor's profile list only exists while it is open: looking for it every 0.5 s with attribute selectors over the whole page was
+  // what made navigation slow. It now runs after a click or key press (that is what opens the list), after a page change, and while the list is open.
+  let selDirty = true, selActive = false, selAt = 0, selState = "";
+  const markSel = () => { selDirty = true; setTimeout(() => { selDirty = true; }, 300); setTimeout(() => { selDirty = true; }, 900); };
+  for (const ev of ["pointerdown", "click", "keydown"]) doc.addEventListener(ev, markSel, true);
   function enhanceSelector() {
+    const nowMs = Date.now(), dv0 = device(), state = dv0 ? [dv0.current, dv0.count, lang(), L() ? L().revision : 0, JSON.stringify(cfg().names)].join("|") : "";
+    if (state !== selState) { selState = state; selDirty = true; } // profile switched, renamed, language changed...
+    if (!selDirty && !(selActive && nowMs - selAt > 1500)) return; selDirty = false; selAt = nowMs;
     const dv = device(); if (!dv) return; const c = cfg();
     // rows of the open list: vendor span with the default or custom label, rows share one container
     const rows = [...doc.querySelectorAll('div[style*="padding: 8px 12px"] > span[style*="text-align: center"]')].filter((sp) => /^(Perfil|Profile|Perfil)\s?\d$/i.test(sp.textContent.trim()) || sp.parentElement.querySelector(":scope > .sx-pname"));
@@ -394,13 +696,14 @@
       if (!row.dataset.sxRow) {
         row.dataset.sxRow = "1";
         const ic = doc.createElement("span"); ic.className = "sx-rowicon"; ic.title = selT().fw; ic.innerHTML = KB_SVG; row.appendChild(ic);
-        row.addEventListener("pointerdown", (e) => { if (e.target.closest('div[style*="border-radius: 50%"]')) menuIndex = [...row.parentElement.parentElement.children].indexOf(row.parentElement); }, true);
+        row.addEventListener("pointerdown", (e) => { if (e.target.closest('div[style*="border-radius: 50%"]')) { menuIndex = [...row.parentElement.parentElement.children].indexOf(row.parentElement); menuAt = Date.now(); } }, true);
       }
       sp.classList.add("sx-vhide"); const lab = row.querySelector(":scope > .sx-pname") || row.appendChild(Object.assign(doc.createElement("span"), { className: "sx-pname" }));
       const nm = nameOf(c, dv.id, i); if (lab.textContent !== nm && !lab.querySelector("input")) lab.textContent = nm;
     });
     // under the keyboard's own profiles: every profile saved on the computer (click = it is written to the keyboard's current slot,
     // the setup that was there is saved back to its own profile first) and "+ New profile"
+    selActive = rows.length > 0;
     const first = rows[0], lst = first && rowOf(first)?.parentElement?.parentElement;
     if (lst) {
       let wrap = lst.querySelector(":scope > .sx-lib");
@@ -482,7 +785,9 @@
       sel.classList.add("sx-vhide"); showName(sel.parentElement, nameOf(c, dv.id, cur), "sx-pname sx-pname-c");
     }
     // "Rename" next to the vendor "Save" bubble
-    const save = [...doc.querySelectorAll("body div, body button")].find((e) => e.children.length === 0 && /^(Salvar|Save)$/i.test(e.textContent.trim()) && e.getBoundingClientRect().width > 0);
+    // (searching every element of the page for the "Save" bubble took over a second per pass: only while a row's menu was just opened)
+    if (menuIndex >= 0 && Date.now() - menuAt > 20000) menuIndex = -1;
+    const save = menuIndex >= 0 ? [...doc.querySelectorAll("body div, body button")].find((e) => e.children.length === 0 && /^(Salvar|Save)$/i.test(e.textContent.trim()) && e.getBoundingClientRect().width > 0) : null;
     if (save && menuIndex >= 0) {
       const holder = save.parentElement;
       if (!holder.querySelector(":scope > .sx-rename")) {
@@ -506,8 +811,10 @@
     }
     if (box) {
       let t = box.querySelector(":scope > .sx-selttl"); if (!t) { t = doc.createElement("div"); t.className = "sx-selttl"; box.appendChild(t); }
-      t.textContent = selT().help; const inner = box.querySelector("div[data-sx-t]");
-      if (inner) { t.style.left = inner.offsetLeft + "px"; t.style.top = (inner.offsetTop - 17) + "px"; }
+      const help = selT().help; if (t.textContent !== help) t.textContent = help;
+      // reading offsetLeft/offsetTop forces a full layout of the page (about 300 ms here): only when the window size or the profile state changed
+      const posKey = innerWidth + "x" + innerHeight + "|" + selState;
+      if (t.dataset.sxPos !== posKey) { const inner = box.querySelector("div[data-sx-t]"); if (inner) { t.dataset.sxPos = posKey; t.style.left = inner.offsetLeft + "px"; t.style.top = (inner.offsetTop - 17) + "px"; } }
     }
   }
   function startRename(i) {
@@ -554,7 +861,7 @@
   }
 
   // run by sx-features right when the page changes (before it is painted), so the column is arranged at once
-  window.__sxProfLayout = { inject() { injectRow(); injectButton(); }, enhance() { enhanceSelector(); } };
+  window.__sxProfLayout = { inject() { injectRow(); injectButton(); }, enhance() { selDirty = true; enhanceSelector(); } };
   function start() {
     let ipc; try { ipc = window.require("electron").ipcRenderer; } catch { return; }
     ipc.on("sx-switch-profile", (_e, target) => switchTo(target));

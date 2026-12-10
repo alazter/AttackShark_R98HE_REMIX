@@ -88,7 +88,7 @@ patchOnce("dist-electron/main.js", "tray icon", "sx-tray.ico",
   't=p.join(__dirname,"..","dist","sx-tray.ico");let o=n.nativeImage.createFromPath(t);u=new n.Tray(o)');
 
 // 5) microphone key: offer it in the "Functions" list and implement it (vendor: "not supported").
-patchOnce(INDEX, "microphone key in function list", '"静音","麦克风开关","音量加"',
+patchOnce(INDEX, "microphone key in function list", '"静音","麦克风开关"', // (the Discord patch below inserts items after it, so this marker stays valid)
   '$ie=["fn","上一曲","下一曲","停止","播放暂停","静音","音量加"', '$ie=["fn","上一曲","下一曲","停止","播放暂停","静音","麦克风开关","音量加"');
 patchOnce(INDEX, "microphone key action", "window.__sxMicToggle?.()",
   'e.changeMicrophone=()=>{De.next({type:"error",message:["不支持麦克风操作"],options:{autoClose:5e3}})}',
@@ -142,7 +142,41 @@ patchOnce(INDEX, "Discord key events", "window.__sxDiscord?.(",
 patchOnce(INDEX, "Discord names (vendor dictionary)", 'Discord麦克风:{cn:',
   'en:"Mic Switch",kr:"마이크 스위치",de:"Mikrofonschalter",fr:"Interrupteur micro"},',
   'en:"Mic Switch",kr:"마이크 스위치",de:"Mikrofonschalter",fr:"Interrupteur micro"},Discord麦克风:{cn:"Discord 麦克风",tw:"Discord 麥克風",jp:"Discordマイク",en:"Discord microphone",kr:"Discord 마이크",de:"Discord-Mikrofon",fr:"Micro Discord"},Discord音频:{cn:"Discord 音频",tw:"Discord 音訊",jp:"Discordオーディオ",en:"Discord audio",kr:"Discord 오디오",de:"Discord-Audio",fr:"Audio Discord"},');
+
+// 7c) "Switch keyboard profile" on the function list (works on the knob click or any key). It uses the third unused firmware
+//     "open program" code ([6,128,0,3]), reported to the PC as [128,0,3] like the two Discord ones. sx-profiles.js handles it:
+//     one press = next onboard profile, two quick presses = only show the current profile; both show the on-screen notice.
+const PROFKEY = "切换键盘档案";
+patchOnce(INDEX, "profile key code", `${PROFKEY}:[6,128,0,3]`, "程序打开3:[6,128,0,3],", `${PROFKEY}:[6,128,0,3],`);
+patchOnce(INDEX, "profile key in the function list", `"Discord音频","${PROFKEY}","音量加"`,
+  '"Discord麦克风","Discord音频","音量加"', `"Discord麦克风","Discord音频","${PROFKEY}","音量加"`);
+patchOnce(INDEX, "profile key event", "window.__sxProfileKey?.(",
+  "(t[2]===1||t[2]===2)&&window.__sxDiscord?.(t[2]),", "(t[2]===1||t[2]===2)&&window.__sxDiscord?.(t[2]),t[0]===128&&t[1]===0&&t[2]===3&&window.__sxProfileKey?.(),");
+patchOnce(INDEX, "profile key name (vendor dictionary)", `${PROFKEY}:{cn:`,
+  'fr:"Audio Discord"},', `fr:"Audio Discord"},${PROFKEY}:{cn:"切换键盘配置",tw:"切換鍵盤設定檔",jp:"キーボードのプロファイル切替",en:"Switch keyboard profile",kr:"키보드 프로필 전환",de:"Tastaturprofil wechseln",fr:"Changer de profil du clavier"},`);
 {
+  const dir = path.join(app, "dist/js");
+  const ids = path.join(dir, "99f0bd92.js"); let s = rd(ids);
+  if (!s.includes(`${PROFKEY}:{}`)) { s = s.split("Discord音频:{},").join(`Discord音频:{},${PROFKEY}:{},`); wr(ids, s); console.log("OK   profile key icon id"); }
+  // icon: a copy of the vendor "Profile+" text icon that reads "Profile"
+  for (const f of ["b7bb4068.js", "e302df3c.js", "291be69c.js"]) {
+    const p = path.join(dir, f); let t = rd(p);
+    if (t.includes(`id="${PROFKEY}"`)) continue;
+    const i = t.indexOf('id="Profile加"'); if (i < 0) throw new Error(`icon Profile加 missing in ${f}`);
+    const a = t.lastIndexOf("<svg", i), b = t.indexOf("</svg>", a) + 6;
+    const svg = t.slice(a, b).replace('id="Profile加"', `id="${PROFKEY}"`).replace(/id="Property 1=[^"]*"/, "").replace(/__id__(\d+)/g, "__id__$1k").replace(">Profile+<", ">Profile<");
+    const end = t.lastIndexOf("</svg>");
+    wr(p, t.slice(0, end) + svg + "\n\n" + t.slice(end)); console.log(`OK   profile key icon in ${f}`);
+  }
+  let n = 0;
+  for (const f of fs.readdirSync(dir)) {
+    if (!f.endsWith(".js") || f.startsWith("index.") || f === "99f0bd92.js") continue;
+    const p = path.join(dir, f); let t = rd(p);
+    if (t.includes(`${PROFKEY}:"`)) continue;
+    const m = t.match(/Discord音频:"[^"]*"/);
+    if (m) { t = t.replace(m[0], () => `${m[0]},${PROFKEY}:"${f === "35f23b4a.js" ? "Trocar perfil do teclado" : "Switch keyboard profile"}"`); wr(p, t); n++; }
+  }
+  console.log(`OK   profile key names in ${n} language files`);
 }
 
 // 6) on-screen notice window (main process).
@@ -205,6 +239,9 @@ wr(path.join(app, "sx-version.json"), JSON.stringify({ version: rd(path.join(her
   require("child_process").execFileSync(csc, ["/nologo", "/optimize+", "/target:winexe", "/platform:anycpu",
     `/out:${path.join(app, "sx", "sx-discord.exe")}`, path.join(here, "sx-mic", "sx-discord.cs")], { stdio: "inherit" });
   console.log("OK   compiled sx/sx-discord.exe");
+  require("child_process").execFileSync(csc, ["/nologo", "/optimize+", "/target:winexe", "/platform:anycpu",
+    `/out:${path.join(app, "sx", "sx-procs.exe")}`, path.join(here, "sx-mic", "sx-procs.cs")], { stdio: "inherit" });
+  console.log("OK   compiled sx/sx-procs.exe");
 }
 copy(path.join(assets, "sx-tray-256.png"), "company/company_AttackShark/APP.png");
 copy(path.join(assets, "app-icon-256.png"), "company/company_AttackShark/icon.png");

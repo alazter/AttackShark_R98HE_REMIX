@@ -1,5 +1,6 @@
 // sx-mic: mutes / unmutes the default Windows microphone through the Core Audio API.
 // Usage: sx-mic.exe [toggle|on|off|status]   ("on" = muted). Prints "muted" or "unmuted".
+//        sx-mic.exe key <mute|playpause|next|prev|stop|volup|voldown>   presses that media key once (knob click functions).
 // Exit codes: 0 ok, 2 no microphone / API error.
 using System;
 using System.Runtime.InteropServices;
@@ -51,12 +52,35 @@ static class Program
         return device.Activate(ref iid, 23, IntPtr.Zero, out o) == 0 ? (IAudioEndpointVolume)o : null;
     }
 
+    [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, int flags, UIntPtr extra);
+
+    // media keys only: the name decides the key, nothing else is accepted
+    static int PressKey(string name)
+    {
+        byte vk;
+        switch (name)
+        {
+            case "mute": vk = 0xAD; break;
+            case "voldown": vk = 0xAE; break;
+            case "volup": vk = 0xAF; break;
+            case "next": vk = 0xB0; break;
+            case "prev": vk = 0xB1; break;
+            case "stop": vk = 0xB2; break;
+            case "playpause": vk = 0xB3; break;
+            default: return 2;
+        }
+        keybd_event(vk, 0, 1, UIntPtr.Zero);      // KEYEVENTF_EXTENDEDKEY
+        keybd_event(vk, 0, 1 | 2, UIntPtr.Zero);  // + KEYEVENTF_KEYUP
+        return 0;
+    }
+
     [STAThread]
     static int Main(string[] args)
     {
         try
         {
             string cmd = args.Length > 0 ? args[0].ToLowerInvariant() : "toggle";
+            if (cmd == "key") return args.Length > 1 ? PressKey(args[1].ToLowerInvariant()) : 2;
             var list = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
             var main = Endpoint(list, 0);           // default device
             var comms = Endpoint(list, 2);          // default communications device

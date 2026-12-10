@@ -77,8 +77,11 @@ module.exports = (electron) => {
       extra.push({ label: profiles.next, click: () => toPage("sx-switch-profile", "next") });
       extra.push({ type: "separator" });
       if (profiles.saved?.length) {
-        extra.push({ label: profiles.savedMenu, submenu: profiles.saved.map((item) => ({ label: item.label, type: "checkbox", checked: !!item.checked,
-          accelerator: item.accelerator || undefined, registerAccelerator: false, click: () => toPage("sx-switch-profile", item.target) })) });
+        const entry = (item) => ({ label: item.label, type: "checkbox", checked: !!item.checked,
+          accelerator: item.accelerator || undefined, registerAccelerator: false, click: () => toPage("sx-switch-profile", item.target) });
+        if (profiles.saved.length <= 10) { // the saved profiles are listed right in the menu, under the keyboard's own
+          extra.push({ label: profiles.savedMenu, enabled: false }, ...profiles.saved.map(entry), { type: "separator" });
+        } else extra.push({ label: profiles.savedMenu, submenu: profiles.saved.map(entry) }); // a long list would not fit
       }
       extra.push({ label: profiles.config, click: () => { showMainWindow(); toPage("sx-open-profile-settings"); } });
       extra.push({ type: "separator" });

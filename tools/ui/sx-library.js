@@ -207,6 +207,36 @@
     // which saved profile sits in each keyboard place: { "<model>:<place>": id }
     occupants() { try { return { ...load().active }; } catch { return {}; } },
     tag(id, key) { find(id).slotKey = key; store(); }, // marks the saved copy that belongs to a keyboard profile
+    // Knob click function "Switch keyboard profile": gives it to profiles saved before it existed. The click's old function moves to
+    // p.knobOne (the app runs it on one click); what cannot be reproduced by the app (key combos, macros...) is left untouched.
+    // `code`: the click key; `fn`: the new function; `actionOf(oldFunction | "")`: the action name or undefined. Returns how many were changed.
+    // sets the 1-click action of every saved profile of a model (the knob settings are one for all profiles)
+    setKnobOne(deviceId, action) {
+      const lib = load(); let n = 0;
+      for (const p of lib.profiles) if (p.deviceId === String(deviceId) && p.knobOne !== action) { p.knobOne = action; n++; }
+      if (n) store();
+      return n;
+    },
+    migrateKnob(deviceId, code, fn, actionOf) {
+      const lib = load(); let n = 0;
+      for (const p of lib.profiles) {
+        if (p.deviceId !== String(deviceId)) continue;
+        const base = p.layers.find((l) => l.sonProfile === 0); if (!base) continue;
+        const own = base.configs.find((c) => c && c.original === code && (c.index || 0) === 0);
+        if (own && own.key === fn) continue; // already has it
+        if (own && own.type !== "ConfigFunction") continue; // a key, combo or macro on the click: left as it is
+        const action = actionOf(own ? own.key : "");
+        if (!action) continue;
+        for (const l of p.layers) {
+          const e = l.configs.find((c) => c && c.original === code && (c.index || 0) === 0 && c.type === "ConfigFunction");
+          if (e) e.key = fn;
+        }
+        if (!own) base.configs.push({ type: "ConfigFunction", original: code, index: 0, key: fn });
+        p.knobOne = action; n++;
+      }
+      if (n) store();
+      return n;
+    },
     rename(id, name) { const p = find(id); p.name = uniqueName(name || p.name, id); store(); return p.name; },
     setShortcut(id, shortcut) { find(id).shortcut = shortcut || ""; store(); },
     remove(id) {
