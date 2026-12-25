@@ -85,9 +85,9 @@
       applySaved(target.slice(6)).catch((e) => { lastSent = ""; console.warn("sx profile", e); if (e?.code !== "busy") notify(cfg(), message(e), T().savedMenu, "info"); });
       return;
     }
-    const d = device(); if (!d || L()?.working) return;
+    const d = device(); if (!d || L()?.working || (L() && !L().ready)) return;
     const next = target === "next" ? (d.current + 1) % d.count : Number(target);
-    if (Number.isInteger(next) && next >= 0 && next < d.count && next !== d.current) d.g.板载 = next; // the app writes it to the keyboard
+    if (Number.isInteger(next) && next >= 0 && next < d.count && next !== d.current) { L()?.flush(); d.g.板载 = next; } // the app writes it to the keyboard
   }
 
   /* Function "Switch keyboard profile" (vendor function list, e.g. on the knob click). The keyboard reports each press and the vendor
@@ -256,7 +256,7 @@
     if (gameBusy) return;
     const c = cfg(), d = device();
     const rules = c.gamesOn ? c.games.filter((g) => g && g.on && g.exe) : [];
-    if (!d || (!rules.length && !gameRule) || L()?.working || pressBusy || !procSnap) return;
+    if (!d || (!rules.length && !gameRule) || L()?.working || (L() && !L().ready) || pressBusy || !procSnap) return; // (not before the keyboard has been read)
     gameBusy = true;
     try {
       const running = procSnap;

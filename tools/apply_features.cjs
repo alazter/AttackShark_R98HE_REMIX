@@ -84,6 +84,17 @@ patchOnce("dist/js/d0f18359.js", "sub-tab width cache", "__sxW(",
   'i.root.style.width=f.getRect(t.id.text_cn).w+"px"',
   'i.root.style.width=(window.__sxW?window.__sxW(a.text+"|"+h.languageCode+"|"+(p?1:0)+(a.isCurrent?1:0),()=>f.getRect(t.id.text_cn).w):f.getRect(t.id.text_cn).w)+"px"');
 
+// 8) switches (magnetic settings): writing a whole profile only sends what differs from the LAST WHOLE write, a memory the vendor does not refresh
+//    when one key is edited or another keyboard profile becomes active. The keyboard then kept the old switch values while the app showed the new
+//    ones. The memory is cleared at those moments (as the vendor does after a factory reset), so the next whole write sends everything.
+patchOnce(INDEX, "switch memory: other keyboard profile", "___获取所有按键信息=async t=>{this.dev.上一笔的磁轴数据=void 0;",
+  "___获取所有按键信息=async t=>{", "___获取所有按键信息=async t=>{this.dev.上一笔的磁轴数据=void 0;");
+patchOnce(INDEX, "switch memory: whole profile", "(this.dev.上一笔的磁轴数据=void 0,await this.dev.setMultiMagnetismInfo(n)),this.___存储按键信息(ae(s)",
+  "this.支持磁轴设置标志&&await this.dev.setMultiMagnetismInfo(n),this.___存储按键信息(ae(s)",
+  "this.支持磁轴设置标志&&(this.dev.上一笔的磁轴数据=void 0,await this.dev.setMultiMagnetismInfo(n)),this.___存储按键信息(ae(s)");
+patchOnce("dist/js/a1f7c446.js", "switch memory: one key", "setMagnetismInfoSimple=async(t,e)=>{this.上一笔的磁轴数据=void 0;",
+  "setMagnetismInfoSimple=async(t,e)=>{", "setMagnetismInfoSimple=async(t,e)=>{this.上一笔的磁轴数据=void 0;");
+
 // 3) bridge for the feature script (appended before the module's export list).
 {
   const p = path.join(app, INDEX); const s = rd(p);

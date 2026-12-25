@@ -74,7 +74,10 @@
     return d && d.deviceType?.type === "keyboard" && d.isOnline !== false ? d : null;
   }
   const busyState = (v) => typeof v === "string" && /^(start|ing)_/.test(v);
-  const idle = (d) => d.按键修改动作 === undefined && !busyState(d.按键层切换事件) && !busyState(d.fn层切换事件) && !busyState(d.读取设备状态事件) && !busyState(d.恢复默认状态事件);
+  // the app is still reading the keyboard for the first time (start-up, reconnection): what it shows is not the keyboard's setup yet, and the lighting is read last
+  const reading = (d) => { const { g } = S(), id = d.deviceType.id + "_" + d.deviceType.devAddr; return !!g._isInitializingDevice || !!g.初始化设备列表?.includes?.(id); };
+  const lightRead = (d) => { const v = d.light?.data?.[d.light.lightType]; return !d.light || !v || v.isInitialized !== false; };
+  const idle = (d) => !reading(d) && d.按键修改动作 === undefined && !busyState(d.按键层切换事件) && !busyState(d.fn层切换事件) && !busyState(d.读取设备状态事件) && !busyState(d.恢复默认状态事件);
   async function waitIdle(timeout = 30000) {
     for (const end = Date.now() + timeout; ; await sleep(150)) {
       const d = device(); if (!d) fail("device");
@@ -160,6 +163,26 @@
     return true;
   }
   const lightNow = (d) => { const type = d.light?.lightType, v = type && d.light.data?.[type]; return v ? { type, values: Object.fromEntries(LIGHT_FIELDS.filter((k) => v[k] !== undefined).map((k) => [k, v[k]])) } : null; };
+
+  /* The keyboard has one Fn layer and one report rate for all its places (like the lighting), but each profile keeps its own. When another place
+   * becomes active they are brought along; without this the previous profile's values would be saved into the new one. Only what differs is written. */
+  const fnDiff = (d, p) => {
+    const cur = capture(d).fn[d.KB改键设置.当前Fn系统] || [], want = p.fn?.[d.KB改键设置.当前Fn系统] || [];
+    const id = (c) => c.original + ":" + (c.index || 0), text = (c) => canon({ ...c, macroIndex: undefined }), has = new Map(cur.filter(Boolean).map((c) => [id(c), text(c)]));
+    return want.filter((c) => c && has.has(id(c)) && has.get(id(c)) !== text(c));
+  };
+  async function applyFn(d, p, diff) {
+    if (diff.length > 8) { await writeProfile(p); return; } // one key takes about a second: a very different layer is written in one go
+    const { g, se } = S();
+    for (const c of diff) {
+      const list = d.KB改键设置.所有Fn改键信息.find((x) => x.profile === d.KB改键设置.当前Fn按键层), key = se.hidCodeMapHtmlCode(c.original, c.index ? c.index : undefined);
+      if (!list || !key) continue;
+      const at = list.configs.findIndex((x) => x.original === c.original && (x.index || 0) === (c.index || 0));
+      if (at < 0) list.configs.push(clone(c)); else list.configs[at] = clone(c);
+      d.按键修改动作 = { type: "fn键", keys: [key] };
+      await waitIdle();
+    }
+  }
 
   /* ------------------------------------------------ public actions */
   let working = false;
@@ -298,6 +321,18 @@
         hold(Object.keys(lib.active).filter((k) => k.startsWith(d.deviceType.id + ":")));
       } catch (e) { console.warn("sx reset", e); }
     },
+    // the keyboard has been read completely: only then may a profile be selected or saved
+    get ready() { const d = device(); return !!d && !reading(d) && lightRead(d); },
+    // saves a change made a moment ago without waiting for the automatic save (called before another profile is selected and when the app closes)
+    flush() {
+      try {
+        if (working || !autoOn()) return false;
+        const d = device(); if (!d || !idle(d) || !lightRead(d) || slotKey(d) !== lastKey || Date.now() - lastWrite < 3000) return false;
+        const lib = load(), p = lib.profiles.find((x) => x.id === lib.active[lastKey]); if (!p || p.deviceId !== String(d.deviceType.id)) return false;
+        const now = capture(d); if (same(now) === same(p) || wiped(lastKey, p, now)) return false;
+        Object.assign(p, now, { updatedAt: new Date().toISOString() }); store(); trusted.add(lastKey); seen = ""; pend = null; return true;
+      } catch (e) { console.warn("sx flush", e); return false; }
+    },
     apply(id, backupName) { return exclusive(() => doApply(find(id), backupName)); },
     // a new profile starts from the factory state: no remapped keys, no advanced key modes, nothing on the Fn layer (lighting and the
     // report rate are left as they are); it is written to the keyboard at once, the setup that was there is saved back to its own profile
@@ -388,13 +423,13 @@
    * Whatever is changed on the keyboard while a saved profile is selected is copied into that profile in the background (nothing is written to the
    * keyboard). A change has to stay the same for two checks in a row and no profile may have been written or switched a moment ago, so a
    * setup that is still being read or written is never taken for the user's edit. */
-  let resting = 0, seen = "", lastKey = "", pend = null; // pend: a change seen once but not yet saved
+  let resting = 0, fnTries = 0, seen = "", lastKey = "", pend = null; // pend: a change seen once but not yet saved
   const autoOn = () => { try { return JSON.parse(lsGet("sx-profile-settings") || "{}").autosave !== false; } catch { return true; } };
   setInterval(() => {
     try {
       if (working || !autoOn()) return;
       const d = device(); if (!d) { trusted.clear(); return; }
-      if (!idle(d)) return;
+      if (!idle(d) || !lightRead(d)) return;
       const key = slotKey(d);
       if (key !== lastKey) { // another keyboard profile became active (or the app has just started): its own lighting comes with it
         // a change made just before switching is kept for the profile it was made on
@@ -404,6 +439,9 @@
         const o = lib0.profiles.find((x) => x.id === lib0.active[key]);
         if (o?.light && canon(lightNow(d)) !== canon(o.light)) applyLight(d, o.light);
         if (o?.extra && canon(extraNow(d)) !== canon(o.extra)) applyExtra(d, o.extra);
+        if (o?.reportRate && d.其他设置 && d.其他设置.reportRate !== o.reportRate) d.其他设置.reportRate = o.reportRate;
+        const diff = o ? fnDiff(d, o) : [];
+        if (diff.length) exclusive(() => applyFn(d, o, diff)).then(() => { fnTries = 0; }, (e) => { console.warn("sx fn", e); if (++fnTries < 3) lastKey = ""; }); // tried again at the next check
         return;
       }
       if (Date.now() - lastWrite < 6000) { seen = ""; return; }
@@ -419,5 +457,8 @@
       Object.assign(p, now, { updatedAt: new Date().toISOString() }); store(); seen = ""; pend = null;
     } catch {}
   }, 2000);
+  // closing the app ("exit" from the tray or the window) ends the page at once: save first. Reloads and a normal close send "beforeunload".
+  try { req("electron").ipcRenderer.prependListener("exit", () => api.flush()); } catch {}
+  window.addEventListener("beforeunload", () => api.flush());
   window.__sxLib = api;
 })();

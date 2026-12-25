@@ -44,6 +44,16 @@ Pedidos ainda não feitos ou ainda não confirmados.
 - Perfil por jogo: com a regra apontando para um perfil do teclado, fechar o jogo gravava o perfil anterior por cima do perfil do jogo. Agora só volta para o lugar anterior, sem gravar nada (corrigido na r6).
 - [ ] O seletor da página inicial mostra o nome fixo do lugar ("FPS") mesmo com outro perfil gravado nele ("LOL").
 
+## Ajustes que vazavam entre perfis (corrigido na r7)
+- O teclado tem uma só luz, barra de luz, camada Fn e taxa de resposta para os dois lugares; o app é que troca. Ao abrir com o LoL aberto, a regra trocava de lugar antes de a leitura inicial terminar, a leitura trazia a luz do perfil anterior e a gravação automática a salvava no LOL. Agora nada é aplicado, trocado ou salvo antes do fim da leitura.
+- Camada Fn e taxa de resposta agora acompanham o perfil na troca; antes, os valores de um eram salvos no outro. Só grava o que for diferente.
+- Um ajuste feito logo antes de sair do app ou de trocar de perfil pelo app é salvo na hora. Pela combinação de teclas do próprio teclado, um ajuste feito nos últimos segundos antes da troca ainda pode se perder.
+- Erro do driver original: ao gravar um perfil inteiro, os switches iguais aos da última gravação completa não eram enviados, mesmo que tivessem mudado depois. O app mostrava um valor e o teclado tinha outro (`apply_features.cjs`, item 8).
+- Testado no teclado real, com leitura direta: tecla, switch, RT, Fn, luz, barra de luz, estabilização, anti-acionamento e taxa: salvar, trocar de perfil e reabrir. A troca WASD/setas: salvar e trocar de perfil.
+
+- [ ] Salvar também o ajuste feito nos últimos segundos antes de trocar de perfil pelas teclas do próprio teclado.
+- [ ] Conferir no teclado a troca entre perfis com mais de 8 teclas diferentes na camada Fn (grava o perfil inteiro de uma vez).
+
 ## Propostas a decidir
 - [ ] Efeitos controlados pelo software: o teclado aceita ao vivo 16 alturas de coluna (é assim que "Seguir a música" funciona), então medidores, ondas e reação à digitação por coluna cabem em menos de 1% do PC. Cor livre por tecla ao vivo não: a camada personalizada é gravada na memória permanente do teclado e não serve para animação.
 

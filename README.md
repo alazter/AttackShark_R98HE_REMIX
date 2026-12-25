@@ -16,11 +16,11 @@ O contador mostra o total de downloads de todas as versões publicadas.
 
 | Arquivo | SHA-256 |
 |---|---|
-| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (147,7 MB) | `800e81d3d0cf0d23fba9e154b8baa9fe0dadc26db0f6212b8fbd04686025b1dd` |
+| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (147,7 MB) | `701b4bb47db94654798b4457337216e0248579e7a2d4383ab8b0a7e731d23724` |
 
 Instala em `%LOCALAPPDATA%\Programs\Attack Shark Driver v4`, só para o seu usuário e sem administrador. Requer Windows 10/11 64-bit. O instalador não é assinado, então o SmartScreen pode avisar (*Mais informações → Executar assim mesmo*).
 
-> A release atual (**3.2.20-r6**) inclui todas as funcionalidades exclusivas descritas abaixo.
+> A release atual (**3.2.20-r7**) inclui todas as funcionalidades exclusivas descritas abaixo.
 
 Para conferir o arquivo baixado:
 ```powershell
@@ -52,7 +52,7 @@ Tudo o que existe no driver original continua funcionando. O que segue foi **acr
 - **Seletor “Perfis do teclado”** na página inicial e na de iluminação, com o nome do perfil em uso, nomes editáveis e ajuda (?).
 - **Troca rápida:** menu na bandeja, **atalhos globais** configuráveis (padrão `Ctrl+Alt+1`, `Ctrl+Alt+2`, `Ctrl+Alt+PageDown`) e **aviso na tela** ao trocar (duração e posição configuráveis).
 - **Exportar / importar** (`.json`): perfis salvos, configuração atual, macros e preferências, sem dados de login. Importar só adiciona o que ainda não existe, sem criar cópias.
-- **Perfil completo:** além das teclas, da camada Fn, dos switches e da luz, o perfil guarda a barra de luz, a estabilização do RT, o modo anti-acionamento acidental e a troca WASD/setas.
+- **Perfil completo:** além das teclas, da camada Fn, dos switches e da luz, o perfil guarda a barra de luz, a estabilização do RT, o modo anti-acionamento acidental, a troca WASD/setas e a taxa de resposta. Tudo acompanha a troca de perfil, e um ajuste feito logo antes de fechar o app também é salvo.
 - **Proteção contra restaurar de fábrica:** o botão pede confirmação, e a gravação automática não copia o teclado zerado para os perfis salvos.
 - Preferências e perfis são gravados em disco na hora e **sobrevivem a desligar o computador**.
 
