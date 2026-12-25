@@ -220,6 +220,13 @@
     if (i !== d.current) { if (seen) seen.current = i; switchTo(i); }
     if (c.overlay) notify(c, nameOf(c, d.id, i), (kind === "start" ? k.started : k.ended).replace("{g}", game));
   }
+  // Back to what was there before the game. A rule for a keyboard profile only moved the keyboard to another place, so going back only moves it again:
+  // writing the old saved profile here would replace the game's own profile. It is written only when a saved profile was written for the game.
+  async function goBack(c, d, before, game) {
+    if (!before) return;
+    if (!before.wrote || !before.id) { goTarget(c, d, before.place, game, "end"); return; }
+    await goTo(before.place); goTarget(c, device(), "saved:" + before.id, game, "end");
+  }
   // One sx-procs.exe stays open ("watch") and sends the list of running programs every 3 s. Starting a program from the page freezes it
   // for a moment on Windows, so it is started once, and only while a game is ticked.
   let procWatch = null, procBuf = "", procSnap = null, procLines = [];
@@ -257,13 +264,14 @@
       if (rule) {
         gameMissing = 0;
         if (!gameRule || gameRule.exe !== rule.exe || gameRule.target !== rule.target) {
-          if (!gameRule) gameBefore = L()?.activeId() ? "saved:" + L().activeId() : d.current; // what to come back to
+          if (!gameRule) gameBefore = { place: d.current, id: L()?.activeId() || "", wrote: false }; // what to come back to
+          if (isSaved(rule.target)) gameBefore.wrote = true;
           gameRule = rule; goTarget(c, d, rule.target, rule.name || rule.exe, "start");
         }
       } else if (gameRule && ++gameMissing >= GAME_GRACE) {
-        const back = c.gameDefault === "prev" || c.gameDefault === undefined || c.gameDefault === null ? gameBefore : c.gameDefault, done = gameRule;
+        const prev = c.gameDefault === "prev" || c.gameDefault === undefined || c.gameDefault === null, before = gameBefore, done = gameRule, name = done.name || done.exe;
         gameRule = null; gameBefore = null; gameMissing = 0;
-        goTarget(c, d, back, done.name || done.exe, "end");
+        if (prev) await goBack(c, d, before, name); else goTarget(c, d, c.gameDefault, name, "end");
       }
     } finally { gameBusy = false; }
   }

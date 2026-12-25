@@ -37,6 +37,13 @@ Pedidos ainda não feitos ou ainda não confirmados.
 - Depois de um reset (pelo app, pelas teclas do teclado ou com o app fechado), a gravação automática não copia o teclado zerado para o perfil salvo. Ela volta quando um perfil é escolhido ou salvo.
 - Testado com teclado simulado; a janela foi conferida no app (Esc, Cancelar e clique fora não apagam nada). Nenhum reset real foi feito no teste.
 
+## Cópias repetidas e reset com o app fechado (corrigido na r6)
+- A r5 contava como personalização as 303 posições vazias que o teclado sempre lista. Por isso não reconhecia o teclado zerado: um reset com o app fechado ainda sobrescrevia o perfil salvo, e escolher um perfil depois do reset criava um "Backup" vazio.
+- Importar um backup criava cópias ("FPS (2)") do perfil interno que não estava ativo, porque ele é lido sem a luz. Agora só entra o que ainda não existe em nenhum perfil salvo.
+- Reset real feito pelo usuário em 25/12: os 7 perfis salvos ficaram idênticos. Importar grava só o perfil que estava ativo na exportação; o outro lugar do teclado continua zerado.
+- Perfil por jogo: com a regra apontando para um perfil do teclado, fechar o jogo gravava o perfil anterior por cima do perfil do jogo. Agora só volta para o lugar anterior, sem gravar nada (corrigido na r6).
+- [ ] O seletor da página inicial mostra o nome fixo do lugar ("FPS") mesmo com outro perfil gravado nele ("LOL").
+
 ## Propostas a decidir
 - [ ] Efeitos controlados pelo software: o teclado aceita ao vivo 16 alturas de coluna (é assim que "Seguir a música" funciona), então medidores, ondas e reação à digitação por coluna cabem em menos de 1% do PC. Cor livre por tecla ao vivo não: a camada personalizada é gravada na memória permanente do teclado e não serve para animação.
 

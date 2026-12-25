@@ -180,16 +180,18 @@
    * customised key and switch of the profile is gone at once. That is only looked at in the first comparison after the app starts or the keyboard
    * comes back; later the user may really have cleared everything by hand, and a reset is announced (onReset). */
   const trusted = new Set(); // keyboard places already compared
-  const KNOB_FN = "切换键盘档案"; // the app's own function on the knob click does not count as a customisation
-  const custom = (p) => (p.layers || []).reduce((n, l) => n + (l.configs || []).filter((c) => c && c.original && c.key !== KNOB_FN).length, 0)
+  const KNOB_FN = "切换键盘档案"; // the app's own function on the knob click does not count as a customisation; neither do the empty places ("forbidden") the keyboard always lists
+  const custom = (p) => (p.layers || []).reduce((n, l) => n + (l.configs || []).filter((c) => c && c.original && c.type !== "forbidden" && c.key !== KNOB_FN).length, 0)
     + (p.modes || []).filter((m) => m && m.original && ((m.option && m.option !== "normal") || m.fire || (m.travel && m.travel !== 2))).length;
-  const wiped = (key, saved, now) => !trusted.has(key) && custom(saved) >= 2 && custom(now) === 0;
+  const wiped = (key, saved, now) => !trusted.has(key) && custom(saved) >= 2 && custom(now) === 0 && !(saved.modes?.length && !now.modes?.length);
   function hold(keys) {
     const lib = load(); lib.held = lib.held || {};
     for (const k of keys) { delete lib.active[k]; lib.held[k] = true; }
     if (keys.length) store();
   }
   const attach = (key, id) => { trusted.add(key); const lib = load(); lib.active[key] = id; if (lib.held) delete lib.held[key]; };
+  // everything in `now` is already in the saved profile p (a keyboard place that was not active is read without its lighting and `extra`)
+  const covers = (p, now) => same({ ...now, light: now.light ? now.light : p.light }, false) === same(p, false) && (!now.extra || canon(p.extra ?? null) === canon(now.extra));
   function add(name, content) {
     const now = new Date().toISOString();
     const p = { ...content, id: newId(), name: uniqueName(name), shortcut: "", createdAt: now, updatedAt: now };
@@ -203,7 +205,7 @@
     const now = capture(d), cur = lib.profiles.find((x) => x.id === lib.active[key]);
     const keep = same;
     const reset = cur ? wiped(key, cur, now) : !!lib.held?.[key] && custom(now) === 0; // an emptied keyboard has nothing to keep
-    if (!reset && p.id !== lib.active[key] && !(cur && keep(cur) === keep(now))) { if (cur && cur.deviceId === now.deviceId) Object.assign(cur, now, { updatedAt: new Date().toISOString() }); else add(backupName || "Backup", now); store(); }
+    if (!reset && p.id !== lib.active[key] && !(cur && keep(cur) === keep(now))) { if (cur && cur.deviceId === now.deviceId) Object.assign(cur, now, { updatedAt: new Date().toISOString() }); else if (!lib.profiles.some((x) => covers(x, now))) add(backupName || "Backup", now); store(); }
     await writeProfile(p);
     attach(key, p.id); store(); return p;
   }
@@ -342,6 +344,7 @@
       for (const raw of incoming) {
         if (!valid(raw)) { result.skipped++; continue; }
         if (known.has(signature(raw))) { if (raw.id === "keyboard") applyId = known.get(signature(raw)); continue; } // already in the library
+        const twin = lib.profiles.find((x) => covers(x, raw)); if (twin) { if (raw.id === "keyboard") applyId = twin.id; continue; }
         const { id, name, shortcut, slot, ...content } = clone(raw);
         const p = add(name, content);
         if (typeof shortcut === "string" && !lib.profiles.some((o) => o !== p && o.shortcut === shortcut)) p.shortcut = shortcut;
