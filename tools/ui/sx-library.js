@@ -74,7 +74,7 @@
     return d && d.deviceType?.type === "keyboard" && d.isOnline !== false ? d : null;
   }
   const busyState = (v) => typeof v === "string" && /^(start|ing)_/.test(v);
-  const idle = (d) => d.按键修改动作 === undefined && !busyState(d.按键层切换事件) && !busyState(d.fn层切换事件) && !busyState(d.读取设备状态事件);
+  const idle = (d) => d.按键修改动作 === undefined && !busyState(d.按键层切换事件) && !busyState(d.fn层切换事件) && !busyState(d.读取设备状态事件) && !busyState(d.恢复默认状态事件);
   async function waitIdle(timeout = 30000) {
     for (const end = Date.now() + timeout; ; await sleep(150)) {
       const d = device(); if (!d) fail("device");
@@ -96,7 +96,28 @@
     let light = null;
     const type = slot !== cur ? null : d.light?.lightType, values = type && d.light.data?.[type];
     if (values) light = { type, values: Object.fromEntries(LIGHT_FIELDS.filter((k) => values[k] !== undefined).map((k) => [k, values[k]])) };
-    return clone({ deviceId: id, deviceName: d.deviceType.displayName || d.deviceType.name || id, layers, modes, fn, light, reportRate: d.其他设置?.reportRate });
+    return clone({ deviceId: id, deviceName: d.deviceType.displayName || d.deviceType.name || id, layers, modes, fn, light, reportRate: d.其他设置?.reportRate, ...(slot === cur ? { extra: extraNow(d) } : {}) });
+  }
+  /* the rest of the active setup, kept with the profile as well: light bar, rapid-trigger stabilisation, accidental-touch protection and the
+   * WASD/arrows swap. Profiles saved before this existed have no `extra`: selecting one leaves these settings as they are. */
+  const pick = (v) => Object.fromEntries(LIGHT_FIELDS.filter((k) => v[k] !== undefined).map((k) => [k, v[k]]));
+  function extraNow(d) {
+    const id = String(d.deviceType.id), m = d.磁轴 || {}, side = d.sideLight, type = side?.lightType, v = type && side.data?.[type];
+    const on = lsGet(id + "_RTStab_open") === "true";
+    return { side: v ? { type, values: pick(v) } : null, stab: { on, value: on ? Number(m.RTStab_value) || 0 : 0 }, guard: !!m.防误触模式, wasd: !!m.WASDSwap };
+  }
+  // hands the values to the app, which sends the ones that changed to the keyboard
+  function applyExtra(d, x) {
+    if (!x) return;
+    const { g } = S(), id = String(d.deviceType.id), v = x.side && d.sideLight?.data?.[x.side.type];
+    if (v) { for (const k of LIGHT_FIELDS) if (x.side.values?.[k] !== undefined) v[k] = x.side.values[k]; v.isInitialized = true; d.sideLight.lightType = x.side.type; }
+    if (!d.磁轴) return;
+    if (x.stab) {
+      if (g.state_行程设置) g.state_行程设置.isRTStab启用 = !!x.stab.on; else lsSet(id + "_RTStab_open", String(!!x.stab.on));
+      g.设置RTStab(x.stab.on ? Number(x.stab.value) || 0 : 0);
+    }
+    if (typeof x.guard === "boolean") d.磁轴.防误触模式 = x.guard;
+    if (typeof x.wasd === "boolean") d.磁轴.WASDSwap = x.wasd;
   }
 
   /* ------------------------------------------------ writing a saved profile to the keyboard */
@@ -127,7 +148,7 @@
     const base = p.layers.find((l) => l.sonProfile === 0).configs.filter((c) => c && !advanced.has(`${c.original}:${c.index}`));
     await vendorWrite({ fn: false, value: clone(base), configValuesForAllSonProfiles: clone(p.layers.map((l) => l.configs)), magnetismModes: clone(p.modes), reportRate: p.reportRate });
     d = await waitIdle();
-    applyLight(d, p.light);
+    applyLight(d, p.light); applyExtra(d, p.extra);
   }
   // the lighting belongs to the profile: hand it to the app, which sends it to the keyboard
   function applyLight(d, light) {
@@ -152,7 +173,23 @@
   const slotKey = (d) => `${d.deviceType.id}:${d.KB改键设置.当前按键层}`;
   // comparable form of a saved setup: key order, the order of the lists and the empty placeholder entries the vendor keeps do not matter
   const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x));
-  const same = (p) => canon([p.deviceId, (p.layers || []).map((l) => [l.sonProfile, [...(l.configs || [])].map(canon).sort()]), [...(p.modes || [])].filter((m) => m && m.original).map(canon).sort(), p.fn, p.light, p.reportRate]);
+  const same = (p, extra = true) => canon([p.deviceId, (p.layers || []).map((l) => [l.sonProfile, [...(l.configs || [])].map(canon).sort()]), [...(p.modes || [])].filter((m) => m && m.original).map(canon).sort(), p.fn, p.light, p.reportRate, ...(extra && p.extra ? [p.extra] : [])]);
+  /* ---- factory reset: the saved profiles are not touched ----
+   * A reset empties the keyboard, and the automatic save must not take that for the user's edit. The keyboard places are detached from their saved
+   * profiles ("held") until a profile is selected or saved again. A reset made while the app was closed is recognised by its result: every
+   * customised key and switch of the profile is gone at once. That is only looked at in the first comparison after the app starts or the keyboard
+   * comes back; later the user may really have cleared everything by hand, and a reset is announced (onReset). */
+  const trusted = new Set(); // keyboard places already compared
+  const KNOB_FN = "切换键盘档案"; // the app's own function on the knob click does not count as a customisation
+  const custom = (p) => (p.layers || []).reduce((n, l) => n + (l.configs || []).filter((c) => c && c.original && c.key !== KNOB_FN).length, 0)
+    + (p.modes || []).filter((m) => m && m.original && ((m.option && m.option !== "normal") || m.fire || (m.travel && m.travel !== 2))).length;
+  const wiped = (key, saved, now) => !trusted.has(key) && custom(saved) >= 2 && custom(now) === 0;
+  function hold(keys) {
+    const lib = load(); lib.held = lib.held || {};
+    for (const k of keys) { delete lib.active[k]; lib.held[k] = true; }
+    if (keys.length) store();
+  }
+  const attach = (key, id) => { trusted.add(key); const lib = load(); lib.active[key] = id; if (lib.held) delete lib.held[key]; };
   function add(name, content) {
     const now = new Date().toISOString();
     const p = { ...content, id: newId(), name: uniqueName(name), shortcut: "", createdAt: now, updatedAt: now };
@@ -165,9 +202,10 @@
     // whatever is in the slot now goes back to its own saved profile (or, if it belongs to none, to a backup entry) before it is replaced
     const now = capture(d), cur = lib.profiles.find((x) => x.id === lib.active[key]);
     const keep = same;
-    if (p.id !== lib.active[key] && !(cur && keep(cur) === keep(now))) { if (cur && cur.deviceId === now.deviceId) Object.assign(cur, now, { updatedAt: new Date().toISOString() }); else add(backupName || "Backup", now); store(); }
+    const reset = cur ? wiped(key, cur, now) : !!lib.held?.[key] && custom(now) === 0; // an emptied keyboard has nothing to keep
+    if (!reset && p.id !== lib.active[key] && !(cur && keep(cur) === keep(now))) { if (cur && cur.deviceId === now.deviceId) Object.assign(cur, now, { updatedAt: new Date().toISOString() }); else add(backupName || "Backup", now); store(); }
     await writeProfile(p);
-    lib.active[key] = p.id; store(); return p;
+    attach(key, p.id); store(); return p;
   }
   const api = {
     revision: 0,
@@ -179,7 +217,7 @@
     saveNew(name) {
       return exclusive(async () => {
         const d = await waitIdle(); const p = add(name, capture(d));
-        load().active[slotKey(d)] = p.id; store(); return p;
+        attach(slotKey(d), p.id); store(); return p;
       });
     },
     overwrite(id) {
@@ -187,7 +225,7 @@
         const p = find(id), d = await waitIdle(), content = capture(d);
         if (content.deviceId !== p.deviceId) fail("model");
         Object.assign(p, content, { updatedAt: new Date().toISOString() });
-        load().active[slotKey(d)] = p.id; store(); return p;
+        attach(slotKey(d), p.id); store(); return p;
       });
     },
     // copy of a saved profile under a new name; stays in the library only (selecting it writes it to the keyboard)
@@ -244,6 +282,20 @@
       for (const [k, v] of Object.entries(lib.active)) if (v === id) delete lib.active[k];
       store();
     },
+    // called right before the keyboard is reset (sidebar button, or the reset keys of the keyboard itself)
+    onReset() {
+      try {
+        const d = device(); if (!d) return;
+        const lib = load(), key = slotKey(d), p = lib.profiles.find((x) => x.id === lib.active[key]);
+        if (p && autoOn()) { // the last change may not have been saved yet
+          let now = pend && pend.key === key ? pend.now : null;
+          if (idle(d) && Date.now() - lastWrite > 6000) { try { now = capture(d); } catch {} }
+          if (now && !wiped(key, p, now) && same(now) !== same(p)) Object.assign(p, now, { updatedAt: new Date().toISOString() });
+        }
+        pend = null; seen = ""; lastWrite = Date.now(); trusted.clear();
+        hold(Object.keys(lib.active).filter((k) => k.startsWith(d.deviceType.id + ":")));
+      } catch (e) { console.warn("sx reset", e); }
+    },
     apply(id, backupName) { return exclusive(() => doApply(find(id), backupName)); },
     // a new profile starts from the factory state: no remapped keys, no advanced key modes, nothing on the Fn layer (lighting and the
     // report rate are left as they are); it is written to the keyboard at once, the setup that was there is saved back to its own profile
@@ -282,7 +334,7 @@
     mergeImport(backup, keyboardName) {
       if (backup?.format !== "attackshark-sx-backup" || backup.version !== 1 || !Array.isArray(backup.profiles)) fail("format");
       const lib = load(), result = { profiles: 0, macros: 0, skipped: 0 };
-      const signature = same;
+      const signature = (x) => same(x, false); // without `extra`: a backup made before it existed still matches
       const known = new Map(lib.profiles.map((x) => [signature(x), x.id]));
       const incoming = [...backup.profiles]; let applyId = "";
       if (backup.keyboard) incoming.push({ ...backup.keyboard, id: "keyboard", name: keyboardName || "Importado" });
@@ -333,28 +385,33 @@
    * Whatever is changed on the keyboard while a saved profile is selected is copied into that profile in the background (nothing is written to the
    * keyboard). A change has to stay the same for two checks in a row and no profile may have been written or switched a moment ago, so a
    * setup that is still being read or written is never taken for the user's edit. */
-  let seen = "", lastKey = "", pend = null; // pend: a change seen once but not yet saved
+  let resting = 0, seen = "", lastKey = "", pend = null; // pend: a change seen once but not yet saved
   const autoOn = () => { try { return JSON.parse(lsGet("sx-profile-settings") || "{}").autosave !== false; } catch { return true; } };
   setInterval(() => {
     try {
       if (working || !autoOn()) return;
-      const d = device(); if (!d || !idle(d)) return;
+      const d = device(); if (!d) { trusted.clear(); return; }
+      if (!idle(d)) return;
       const key = slotKey(d);
       if (key !== lastKey) { // another keyboard profile became active (or the app has just started): its own lighting comes with it
         // a change made just before switching is kept for the profile it was made on
         const lib0 = load();
-        if (pend && pend.key === lastKey) { const q = lib0.profiles.find((x) => x.id === lib0.active[pend.key]); if (q) { Object.assign(q, pend.now, { updatedAt: new Date().toISOString() }); store(); } }
+        if (pend && pend.key === lastKey) { const q = lib0.profiles.find((x) => x.id === lib0.active[pend.key]); if (q && !wiped(pend.key, q, pend.now)) { Object.assign(q, pend.now, { updatedAt: new Date().toISOString() }); store(); } }
         pend = null; lastKey = key; seen = ""; lastWrite = Date.now();
         const o = lib0.profiles.find((x) => x.id === lib0.active[key]);
         if (o?.light && canon(lightNow(d)) !== canon(o.light)) applyLight(d, o.light);
+        if (o?.extra && canon(extraNow(d)) !== canon(o.extra)) applyExtra(d, o.extra);
         return;
       }
       if (Date.now() - lastWrite < 6000) { seen = ""; return; }
+      if (document.hidden && !seen && ++resting % 5) return; // in the tray: the full comparison every 10 s is enough
       const lib = load(), p = lib.profiles.find((x) => x.id === lib.active[key]);
       if (!p || p.deviceId !== String(d.deviceType.id)) { seen = ""; return; }
       let now; try { now = capture(d); } catch { seen = ""; return; }
       const sig = same(now);
-      if (sig === same(p)) { seen = ""; pend = null; return; }
+      if (sig === same(p)) { trusted.add(key); seen = ""; pend = null; return; }
+      if (wiped(key, p, now)) { hold([key]); seen = ""; pend = null; try { api.onHeld?.(p.name); } catch {} return; }
+      trusted.add(key);
       if (sig !== seen) { seen = sig; pend = { key, now }; return; }
       Object.assign(p, now, { updatedAt: new Date().toISOString() }); store(); seen = ""; pend = null;
     } catch {}

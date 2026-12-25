@@ -33,6 +33,26 @@ patchOnce(INDEX, "key label hook", "__sxKeyLabel?.(",
   "updateKeyboard=(e,t)=>{Object.keys(e?.status?.default?.id??{}).forEach(i=>{t(i)})}",
   "updateKeyboard=(e,t)=>{Object.keys(e?.status?.default?.id??{}).forEach(i=>{t(i),window.__sxKeyLabel?.(e,i)})}");
 
+// 1b) light keyboard drawing (sx-kb.js): each drawing is parsed once, and only the version of a key that is shown stays in the page.
+patchOnce(INDEX, "keyboard drawing parsed once", "__sxKb?.clone(",
+  "cloneNode:()=>{let s=Kf.get(i);", "cloneNode:()=>{const q=window.__sxKb?.clone(a,t);if(q)return q;let s=Kf.get(i);");
+patchOnce(INDEX, "keyboard states kept out of the page", "__sxKb?.setup(",
+  'if(this.root=t(),i.type==="svg"){', 'if(this.root=t(),window.__sxKb?.setup(this,i));else if(i.type==="svg"){');
+patchOnce(INDEX, "keyboard state shown on refresh", "__sxKb?.sync(",
+  "window.__sxKeyLabel?.(e,i)", "window.__sxKb?.sync(e,i),window.__sxKeyLabel?.(e,i)");
+patchOnce(INDEX, "key size measured once", "__sxKb?.box(",
+  "const y=e.ui.status?.default?.id[h]?.getBBox();", "const y=window.__sxKb?.box(e.ui,h)??e.ui.status?.default?.id[h]?.getBBox();");
+patchOnce(INDEX, "knob size from its attributes", 'K=+f?.getAttribute("width")',
+  "K=f?.getBBox()?.width,b=f?.getBBox()?.height", 'K=+f?.getAttribute("width")||f?.getBBox()?.width,b=+f?.getAttribute("height")||f?.getBBox()?.height');
+
+// 1c) start-up: sx-main.js may have started the vendor's service already; the page then only waits for it (and notices sooner that it is up).
+patchOnce(INDEX, "service started by the main process", 'invoke("sx-service")',
+  "try{t||await this.killPortsForElectron();", 'try{const sxs=!t&&await window.require("electron").ipcRenderer.invoke("sx-service").catch(()=>!1);t||sxs||await this.killPortsForElectron();');
+patchOnce(INDEX, "service not opened twice", ":l=sxs||await Qi.openExeWithShell(s)",
+  ":l=await Qi.openExeWithShell(s),!l)return 1;", ":l=sxs||await Qi.openExeWithShell(s),!l)return 1;");
+patchOnce(INDEX, "service checked more often", "if(_)await Ze(150);else break",
+  "if(_)await Ze(500);else break", "if(_)await Ze(150);else break");
+
 // 2) login: the vendor gave up reading the saved session ~10 s after start, before the local
 //    service was ready. Wait up to ~3 min, stop if the user signs in meanwhile, and honour
 //    the "keep me signed in" choice.
@@ -75,6 +95,7 @@ patchOnce("dist/js/d0f18359.js", "sub-tab width cache", "__sxW(",
     wr(p, s.slice(0, at) + code + s.slice(at)); console.log("OK   bridge window.__sx");
   }
 }
+patchOnce(INDEX, "bridge: service connection", "window.__sx.at=at", "try{window.__sx.Ea=Ea}catch{};", "try{window.__sx.Ea=Ea}catch{};try{window.__sx.at=at}catch{};");
 
 // 3b) the side-navigation / panel-menu buttons rebuilt their text (remove + create <tspan>s) on EVERY redraw: ~0.8 s of
 //     work after a click. Rebuild only when the text or the language changed.
@@ -99,7 +120,7 @@ patchOnce(INDEX, "microphone key action", "window.__sxMicToggle?.()",
 //     The keyboard reports them like the microphone key and sx-features.js mutes Discord's audio sessions.
 patchOnce(INDEX, "Discord function codes", "Discord麦克风:[6,128,0,1]",
   "程序打开1:[6,128,0,1],程序打开2:[6,128,0,2],", "Discord麦克风:[6,128,0,1],Discord音频:[6,128,0,2],");
-patchOnce(INDEX, "Discord functions in the function list", '"Discord麦克风","Discord音频","音量加"',
+patchOnce(INDEX, "Discord functions in the function list", '"麦克风开关","Discord麦克风","Discord音频"',
   '"静音","麦克风开关","音量加"', '"静音","麦克风开关","Discord麦克风","Discord音频","音量加"');
 patchOnce(INDEX, "Discord key events", "window.__sxDiscord?.(",
   'Ni([...t],[128,0,0])&&(i="麦克风"),', 'Ni([...t],[128,0,0])&&(i="麦克风"),t[0]===128&&t[1]===0&&(t[2]===1||t[2]===2)&&window.__sxDiscord?.(t[2]),');
@@ -242,15 +263,21 @@ wr(path.join(app, "sx-version.json"), JSON.stringify({ version: rd(path.join(her
   require("child_process").execFileSync(csc, ["/nologo", "/optimize+", "/target:winexe", "/platform:anycpu",
     `/out:${path.join(app, "sx", "sx-procs.exe")}`, path.join(here, "sx-mic", "sx-procs.cs")], { stdio: "inherit" });
   console.log("OK   compiled sx/sx-procs.exe");
+  require("child_process").execFileSync(csc, ["/nologo", "/optimize+", "/target:winexe", "/platform:anycpu",
+    `/out:${path.join(app, "sx", "sx-audio.exe")}`, path.join(here, "sx-mic", "sx-audio.cs")], { stdio: "inherit" });
+  console.log("OK   compiled sx/sx-audio.exe");
 }
 copy(path.join(assets, "sx-tray-256.png"), "company/company_AttackShark/APP.png");
 copy(path.join(assets, "app-icon-256.png"), "company/company_AttackShark/icon.png");
 
 // start-up gate: the original interface is never shown while the new one is being applied
 copy(path.join(here, "ui", "sx-gate.js"), "dist/sx-gate.js");
+copy(path.join(here, "ui", "sx-kb.js"), "dist/sx-kb.js");
 patchOnce("dist/index.electron.html", "load sx-gate first", "sx-gate.js",
   '<link rel="stylesheet" href="./sanitized-ui.css" />',
   '<script src="./sx-gate.js"></script>\n        <link rel="stylesheet" href="./sanitized-ui.css" />');
+patchOnce("dist/index.electron.html", "load sx-kb", "sx-kb.js",
+  '<script src="./sx-gate.js"></script>', '<script src="./sx-gate.js"></script>\n        <script src="./sx-kb.js"></script>');
 patchOnce("dist/index.electron.html", "load sx-features", "sx-features.js",
   '<script src="./sanitized-ui.js"></script>',
   '<script src="./sanitized-ui.js"></script>\n        <link rel="stylesheet" href="./sx-features.css" />\n        <script src="./sx-features.js"></script>');
@@ -290,8 +317,23 @@ patchOnce("dist/index.electron.html", "load sx-sidelight", "sx-sidelight.js",
 patchOnce(INDEX, "R98 HE switch list (Ice Shark + Outemu)", 'specialSwitchDisplayName:{高特:"冰鲨白"',
   'displayName:"R98HE",type:"keyboard",company:"AttackShark",layer:2,fnSysLayer:{win:1,mac:1},magnetism:!0,lightLayout:sa,sideLightLayout:Q,other:{isSwitchReplaceable:!0,supportedSwitchTypes:["高特","磁玉","磁玉pro","磁玉gaming","天王","万磁王"],',
   'displayName:"R98HE",type:"keyboard",company:"AttackShark",layer:2,fnSysLayer:{win:1,mac:1},magnetism:!0,lightLayout:sa,sideLightLayout:Q,other:{isSwitchReplaceable:!0,supportedSwitchTypes:["高特","磁玉","磁玉pro","磁玉gaming","天王","万磁王","欧泰"],specialSwitchDisplayName:{高特:"冰鲨白",欧泰:"欧泰"},');
+// Factory reset: the sidebar button asks first, and every reset (also the one made with the keyboard's own keys) tells the profile library,
+// so the automatic save does not copy the emptied keyboard into the saved profile.
+patchOnce(INDEX, "factory reset asks first", "__sxResetAsk",
+  'g.toastOptions);return}g.恢复出厂设置()},onMouseEnter',
+  'g.toastOptions);return}window.__sxResetAsk?window.__sxResetAsk(()=>g.恢复出厂设置()):g.恢复出厂设置()},onMouseEnter');
+patchOnce(INDEX, "factory reset keeps the saved profiles", "__sxLib?.onReset",
+  '恢复出厂设置(){this.getCurrentDevice().恢复默认状态事件==="none_调用结束"&&',
+  '恢复出厂设置(){window.__sxLib?.onReset?.();this.getCurrentDevice().恢复默认状态事件==="none_调用结束"&&');
 patchOnce(INDEX, "switch colours (Ice Shark white, Outemu yellow)", "欧泰:16771625",
   "_轴体颜色字典={高特:16771625,", "_轴体颜色字典={高特:16777215,欧泰:16771625,");
+
+// Music light: the page asked Windows for the list of audio devices every 5 s (0.36 s of work each time) to notice a change of output.
+// The system announces that change: ask then, and once a minute as a safety net. The check also stopped only when another music light started,
+// and the service that listens to the sound kept running after the effect was changed: both stop now.
+patchOnce(INDEX, "music light: audio device check on change", "__sxMusicOn=!0",
+  'n===ia.MUSIC&&(clearInterval(L1),await at.controlFeature(yo.MUSIC_RHYTHM,!0),t=await i(),L1=setInterval(async()=>{const s=await i();s&&s!==t&&(await at.controlFeature(yo.MUSIC_RHYTHM,!1),await at.controlFeature(yo.MUSIC_RHYTHM,!0),t=s)},1e3*5))',
+  '(clearInterval(L1),window.__sxAudioChk=null,n===ia.OTHER&&window.__sxMusicOn&&!String(window.__sx?.g?.getCurrentDevice?.()?.sideLight?.lightType).includes("Music")&&(window.__sxMusicOn=!1,await at.controlFeature(yo.MUSIC_RHYTHM,!1)),n===ia.MUSIC)&&(window.__sxMusicOn=!0,await at.controlFeature(yo.MUSIC_RHYTHM,!0),t=await i(),window.__sxAudioChk=async()=>{const s=await i();s&&s!==t&&(t=s,await at.controlFeature(yo.MUSIC_RHYTHM,!1),await at.controlFeature(yo.MUSIC_RHYTHM,!0))},L1=setInterval(()=>window.__sxAudioChk&&window.__sxAudioChk(),6e4),window.__sxAudioEv||(window.__sxAudioEv=1,navigator.mediaDevices.addEventListener("devicechange",()=>{clearTimeout(window.__sxAudioT),window.__sxAudioT=setTimeout(()=>window.__sxAudioChk&&window.__sxAudioChk(),500)})))');
 patchOnce("dist/js/a1f7c446.js", "Outemu is written to the keyboard as the Outemu switch code", '_编码轴体=t=>K[t==="欧泰"',
   "_编码轴体=t=>K[t];", '_编码轴体=t=>K[t==="欧泰"?"高特":t];');
 { // names in every language file

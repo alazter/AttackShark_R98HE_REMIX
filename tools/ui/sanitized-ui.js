@@ -95,18 +95,26 @@
   function inKeyboardSvg(el) {
     if (!(el instanceof SVGElement)) return false;
     let root = el; while (root.ownerSVGElement) root = root.ownerSVGElement;
+    if (root.__sxGeo) return true; // built by sx-kb.js
     const hit = KB_SVG.get(root), now = Date.now();
     if (hit && (hit.yes || now - hit.at < 3000)) return hit.yes;
     const yes = !!root.querySelector('g[id="#Escape"]'); KB_SVG.set(root, { yes, at: now });
     return yes;
   }
   const PICKER = /picker|saturation|hue-|swatch|colorful|color-palette/i;
+  // every element under "from" (itself included) except the keyboard drawings, which are never recoloured
+  function* elements(from) {
+    if (from.nodeType !== 1 || inKeyboardSvg(from)) return;
+    yield from;
+    const w = doc.createTreeWalker(from, NodeFilter.SHOW_ELEMENT, { acceptNode: (n) => (n.tagName === "svg" && !n.ownerSVGElement && inKeyboardSvg(n) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    const list = []; for (let n = w.nextNode(); n; n = w.nextNode()) list.push(n); // taken before any change
+    yield* list;
+  }
   function excluded(el) {
+    if (inKeyboardSvg(el)) return true; // any keyboard drawing (all its states and tabs, hidden or not): cached per drawing
     // keyboard (LED colours), our switch, and the AI panel (own pastel background artwork)
     if (el.closest("[data-sx-kb], #sx-theme-switch, .Ai_Body, #floatAi, #sx-knob, .sx-keep, #sx-dialog, .sx-open-profiles, .sx-kb-look, #sx-light-badge, [data-sx-skin]")) return true;
     if (el.id && el.id.startsWith("__text__")) return true;   // vendor keyboard texts keep their colours
-    // any keyboard drawing (all its states and tabs, hidden or not): cached per drawing
-    if (inKeyboardSvg(el)) return true;
     const tag = el.tagName;
     if (tag === "IMG" || tag === "CANVAS" || tag === "VIDEO") return true;
     for (let a = el, d = 0; a && d < 6; d++, a = a.parentElement) {
@@ -345,7 +353,7 @@
     theme = t; lsSet(LS_THEME, t); root.setAttribute("data-sx-theme", t);
     scanSheets(); applyRules(t === "dark");
     contrastRestore(); restoreAll(); // back to vendor colours, then apply the new mode
-    if (t === "dark") { markKeyboards(); for (const el of doc.body.querySelectorAll("*")) processEl(el); scheduleContrast(350); }
+    if (t === "dark") { markKeyboards(); for (const el of elements(doc.body)) processEl(el); scheduleContrast(350); }
     else { markLightScopes(); for (const s of doc.querySelectorAll("[data-sx-light]")) { processEl(s); for (const el of s.querySelectorAll("*")) processEl(el); } }
   }
 
@@ -497,16 +505,16 @@
     if (window.__sx?.g?._isInitializingDevice) { scheduled = true; setTimeout(() => requestAnimationFrame(flush), 1000); return; }
     scheduled = false; lastFlush = performance.now();
     if (theme === "dark") {
-      if (fullScan) { fullScan = false; markKeyboards(); scanSheets(); applyRules(true); for (const el of doc.body.querySelectorAll("*")) processEl(el); }
+      if (fullScan) { fullScan = false; markKeyboards(); scanSheets(); applyRules(true); for (const el of elements(doc.body)) processEl(el); }
       else {
-        for (const el of addPending) { if (!el.isConnected) continue; processEl(el); for (const d of el.querySelectorAll("*")) processEl(d); }
+        for (const el of addPending) if (el.isConnected) for (const d of elements(el)) processEl(d);
         for (const el of attrPending) if (!addPending.has(el)) processEl(el);
       }
     } else {
       fullScan = false;
       if (addPending.size) for (const s of markLightScopes()) { processEl(s); for (const el of s.querySelectorAll("*")) processEl(el); }
       if (doc.querySelector("[data-sx-light]")) {
-        for (const el of addPending) { if (!el.isConnected) continue; processEl(el); for (const d of el.querySelectorAll("*")) processEl(d); }
+        for (const el of addPending) if (el.isConnected && el.closest("[data-sx-light]")) for (const d of elements(el)) processEl(d); // only those areas change in the light theme
         for (const el of attrPending) if (!addPending.has(el)) processEl(el);
       }
     }
@@ -524,6 +532,7 @@
     new MutationObserver((muts) => {
       const now = []; // dark theme: new content is recoloured right here, before the browser paints it
       for (const m of muts) {
+        if (m.target.ownerSVGElement && inKeyboardSvg(m.target)) continue; // a key changed its look: nothing to do here
         if (m.type === "childList") {
           for (const n of m.addedNodes) if (n.nodeType === 1 && !inKeyboardSvg(n)) { addPending.add(n); now.push(n); structuralDirty = true; }
           for (const n of m.removedNodes) if (n.nodeType === 1) { structuralDirty = true; break; }
@@ -531,14 +540,21 @@
       }
       if (theme === "dark" && now.length && !window.__sx?.g?._isInitializingDevice) {
         let budget = 6000; // a huge insertion is left to the scheduled pass
-        for (const n of now) { if (!n.isConnected) continue; processEl(n); if (budget <= 0) continue; for (const d of n.querySelectorAll("*")) { if (--budget < 0) break; processEl(d); } }
+        for (const n of now) { if (!n.isConnected) continue; if (budget <= 0) { processEl(n); continue; } for (const d of elements(n)) { if (--budget < 0) break; processEl(d); } }
       }
       schedule();
     }).observe(doc.body, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ["style", "fill", "stroke"] });
-    new MutationObserver(() => {
+    const sheetChanged = () => {
       fullScan = true; structuralDirty = true;
       if (theme === "dark") { try { scanSheets(); applyNewRules(); } catch {} } // a page's stylesheet is darkened as soon as it arrives
       schedule();
+    };
+    new MutationObserver((muts) => {
+      // the app also adds a preload link for every script it loads: only style sheets matter
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (n.nodeName === "STYLE") sheetChanged();
+        else if (n.nodeName === "LINK" && /stylesheet/i.test(n.rel)) { sheetChanged(); n.addEventListener("load", sheetChanged, { once: true }); }
+      }
     }).observe(doc.head, { childList: true });
     // selection highlights animate (~0.3 s) after clicks: re-check text contrast once they settle
     doc.addEventListener("click", () => { if (theme === "dark") scheduleContrast(400); }, true);

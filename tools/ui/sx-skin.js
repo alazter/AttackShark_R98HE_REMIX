@@ -31,6 +31,7 @@
 
   /* the app's own key rectangles (position and size of each key in its drawing) */
   function geometry(svg) {
+    if (svg.__sxGeo) return svg.__sxGeo; // read once from the drawing itself (sx-kb.js)
     const group = svg.querySelector('g[id="Property 1=default"]'); if (!group) return null;
     const keys = {};
     for (const g of group.querySelectorAll(':scope > g[id^="#"]')) {
@@ -56,9 +57,14 @@
   }
 
   /* move and scale the app's keys (all their states) and click areas onto the drawing's keys */
-  const placed = new WeakSet();
-  function place(root, lay, vendor) {
-    for (const g of root.querySelectorAll('g[id^="#"]')) {
+  const placed = new WeakSet(), lays = new WeakMap(); // lays: keyboard drawing -> its layout
+  // a version of a key that just entered the page (sx-kb.js) goes straight to its place
+  window.__sxSkinPlace = (g) => {
+    let root = g; while (root.ownerSVGElement) root = root.ownerSVGElement;
+    const l = lays.get(root); if (l) place(null, l.lay, l.vendor, [g]);
+  };
+  function place(root, lay, vendor, only) {
+    for (const g of only || root.querySelectorAll('g[id^="#"]')) {
       if (placed.has(g)) continue;
       const code = g.id.slice(1), t = lay.target[code], v = vendor[code]; if (!t || !v) continue;
       placed.add(g);
@@ -158,6 +164,7 @@
         wrap.dataset.sxBelow = "1"; const title = window.__sx?.dt?.()?.灯效;
         if (title && [...doc.querySelectorAll("#app div")].some((n) => !n.children.length && n.textContent.trim() === title)) wrap.style.marginBottom = "12px";
       }
+      lays.set(svg, { lay, vendor });
       const box = svg.parentElement?.parentElement || doc;
       const run = () => { if (!svg.isConnected) return; place(svg, lay, geometry(svg) || vendor); placeHits(box, lay); };
       run(); setTimeout(run, 700); setTimeout(run, 2000); // keys the app adds a moment later
@@ -195,20 +202,25 @@
     const svg = [...doc.querySelectorAll("#app svg.sx-skinned")].filter((v) => v.getBoundingClientRect().width > 500).sort((x, y) => y.getBoundingClientRect().width - x.getBoundingClientRect().width)[0];
     if (!svg) { if (fl) fl.style.display = "none"; return; }
     if (!fl) { fl = doc.createElement("button"); fl.type = "button"; fl.className = "sx-kb-look sx-kb-float"; refreshLook(fl); fl.addEventListener("click", cycleLook); doc.body.appendChild(fl); }
-    const r = svg.getBoundingClientRect(), x = Math.min(r.right + 18, innerWidth - 150);
-    fl.style.display = ""; fl.style.left = Math.round(x) + "px"; fl.style.top = Math.round(r.top + 6) + "px";
+    const r = svg.getBoundingClientRect(); let x = Math.min(r.right + 18, innerWidth - 150), y = r.top + 6;
+    // light editor: that place belongs to the "write to device" buttons, so ours go under them
+    for (const p of doc.querySelectorAll('#app div[style*="flex-direction: column; gap: 25px; position: relative"]')) {
+      const q = p.getBoundingClientRect(), last = p.lastElementChild; if (!q.width || !last || q.left < r.right || q.left > x + 150) continue;
+      x = q.left; y = last.getBoundingClientRect().bottom + 25; break;
+    }
+    fl.style.display = ""; fl.style.left = Math.round(x) + "px"; fl.style.top = Math.round(y) + "px";
   }
 
   /* ---- no flash of the app's own keyboard when a page changes ----
    * A new keyboard drawing is hidden the moment it is inserted (before the browser paints) and shown
    * again as soon as the skin is on it. A short fallback timer shows it anyway if the skin cannot be made. */
-  const pendingSince = new WeakMap();
+  const pendingSince = new WeakMap(), watching = new WeakSet();
   function candidate(n) {
     if (n.tagName !== "svg" || n.parentElement?.closest("svg")) return false;
     return Number(n.getAttribute("width")) >= 500;
   }
   function settle(svg) {
-    if (!svg.isConnected) return;
+    if (!svg.isConnected) { watching.delete(svg); return; } // taken out before it was ready: picked up again by hide() if it comes back
     const data = window.__sxSkinArt, name = theme();
     const done = svg.querySelector(":scope > g[data-sx-skin]")?.getAttribute("data-sx-skin") === name;
     if (done) { svg.classList.remove("sx-pending"); return; }
@@ -217,8 +229,9 @@
     else requestAnimationFrame(() => settle(svg));
   }
   function hide(svg) {
-    if (svg.classList.contains("sx-skinned") || pendingSince.has(svg)) return;
-    pendingSince.set(svg, performance.now()); svg.classList.add("sx-pending"); svg.parentElement?.classList.add("sx-kbwrap");
+    const back = svg.classList.contains("sx-pending") && !watching.has(svg);
+    if (!back && (svg.classList.contains("sx-skinned") || pendingSince.has(svg))) return;
+    pendingSince.set(svg, performance.now()); watching.add(svg); svg.classList.add("sx-pending"); svg.parentElement?.classList.add("sx-kbwrap");
     requestAnimationFrame(() => settle(svg));
   }
   function watch() {

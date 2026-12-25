@@ -350,8 +350,8 @@
     const w = doc.getElementById("bottom-wrapper-container"), bar = w && w.children[0], content = w && w.children[1], d = device();
     if (!w || !bar || !content || bar.children.length < 2 || !w.getClientRects().length || !d || doc.hidden) { if (gtTab) gtHide(); return; }
     const kids = [...bar.children], last = kids[kids.length - 1], lr = last.getBoundingClientRect(), cr = content.getBoundingClientRect();
-    const textOf = (n) => n.querySelector("[id='#text']") || n;
-    const cur = bar.querySelector("#current"), other = kids.find((k) => !k.contains(cur)) || last;
+    const textOf = (n) => [...n.querySelectorAll("[id='#text']")].find((x) => x.getClientRects().length) || n; // each tab holds hidden copies of its caption with other values
+    const cur = [...bar.querySelectorAll("#current")].find((n) => n.getClientRects().length), other = kids.find((k) => !k.contains(cur)) || last; // every tab holds a hidden "current" copy
     if (!cur || !lr.width) { if (gtTab) gtHide(); return; }
     if (!gtTab) {
       gtTab = el("div", { id: "sx-gametab", role: "tab" });
@@ -368,7 +368,8 @@
     if (!gtOpen || !gtColors) gtColors = { bg: box.backgroundColor, fg: getComputedStyle(textOf(cur)).color, dim: getComputedStyle(textOf(other)).color, pad: parseFloat(box.paddingLeft) || 14 };
     const { bg: selBg, fg: selFg, dim, pad: padX } = gtColors;
     doc.documentElement.style.setProperty("--sx-gt-dim", dim);
-    Object.assign(gtTab.style, { display: "flex", left: lr.right + "px", top: lr.top + "px", height: lr.height + "px", padding: `0 ${padX}px`,
+    Object.assign(gtTab.style, { display: "flex", left: lr.right + "px", top: lr.top + "px", height: lr.height + "px", padding: `0 ${padX}px 5px`, // the vendor's captions sit above their 5px underline
+     
       fontFamily: font.fontFamily, fontSize: font.fontSize, fontWeight: font.fontWeight, lineHeight: font.lineHeight,
       color: gtOpen ? selFg : dim, background: gtOpen ? selBg : "transparent", borderRadius: "12px 12px 0 0" });
     if (gtOpen) {
@@ -596,6 +597,30 @@
       if (now !== shown && !wrap.querySelector("input:focus, .sx-pick")) { shown = now; render(); }
     }, 700);
   }
+  /* ---- "Restore factory settings" asks first (a single click used to erase the keyboard) ---- */
+  const RESET_TXT = {
+    pt: { title: "Restaurar configurações de fábrica?", text: "Isto apaga do teclado as teclas personalizadas, a camada Fn, as luzes e o curso dos switches de todos os perfis internos.", keep: "Os perfis salvos no computador não mudam. Depois, escolha um deles em “Meus perfis” para colocá-lo de volta no teclado.", go: "Restaurar", no: "Cancelar", held: "Teclado zerado: perfil salvo mantido" },
+    es: { title: "¿Restaurar la configuración de fábrica?", text: "Esto borra del teclado las teclas personalizadas, la capa Fn, las luces y el recorrido de los switches de todos los perfiles internos.", keep: "Los perfiles guardados en el ordenador no cambian. Después, elige uno en “Mis perfiles” para volver a ponerlo en el teclado.", go: "Restaurar", no: "Cancelar", held: "Teclado restablecido: perfil guardado conservado" },
+    cn: { title: "恢复出厂设置？", text: "这将清除键盘所有板载配置中的自定义按键、Fn 层、灯光和轴体行程。", keep: "保存在电脑上的配置不会改变。之后可在“我的配置”中选择一个写回键盘。", go: "恢复", no: "取消", held: "键盘已重置：已保留保存的配置" },
+    en: { title: "Restore factory settings?", text: "This erases the custom keys, the Fn layer, the lighting and the switch travel of every onboard profile.", keep: "The profiles saved on the computer do not change. Afterwards, pick one in “My profiles” to put it back on the keyboard.", go: "Restore", no: "Cancel", held: "Keyboard was reset: saved profile kept" },
+  };
+  const RT = () => RESET_TXT[lang()] || RESET_TXT.en;
+  window.__sxResetAsk = (go) => {
+    if (L()?.working) return;
+    doc.getElementById("sx-dialog")?.remove();
+    const t = RT(), close = () => { doc.removeEventListener("keydown", onKey, true); wrap.remove(); };
+    const onKey = (e) => { if (!wrap.isConnected) doc.removeEventListener("keydown", onKey, true); else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+    const no = button(t.no, close, "primary");
+    const box = el("div", { className: "sx-box sx-ask" }, el("h3", { textContent: t.title }), el("div", { className: "sx-ask-text", textContent: t.text }), el("div", { className: "sx-ask-text", textContent: t.keep }),
+      el("div", { className: "sx-actions" }, button(t.go, () => { close(); go(); }, "sx-danger"), no));
+    const wrap = el("div", { id: "sx-dialog" }, box);
+    wrap.addEventListener("mousedown", (e) => { if (e.target === wrap) close(); });
+    doc.addEventListener("keydown", onKey, true);
+    doc.body.appendChild(wrap); no.focus();
+  };
+  // a reset made while the app was closed: say that the saved profile was kept
+  const heldTimer = setInterval(() => { if (!L()) return; clearInterval(heldTimer); L().onHeld = (name) => notify(cfg(), name, RT().held); }, 500);
+
   // rebuild the window after an import (names and shortcuts may have changed), keeping the result visible
   function openDialogKeeping(text) {
     openDialog();
@@ -778,8 +803,8 @@
         wrap.appendChild(add);
       }
     }
-    // closed selector: show the current profile's name
-    const sel = doc.querySelector("[data-sx-profsel] div[data-sx-t] > span");
+    // closed selector: show the current profile's name (found by its size: the data-sx-t mark only exists in the dark theme)
+    const sel = doc.querySelector("[data-sx-profsel] div[style*=\"width: 130px\"] > span");
     if (sel && /^(Perfil|Profile)\s?\d$/i.test(sel.textContent.trim()) || sel?.parentElement.querySelector(":scope > .sx-pname-c")) {
       const cur = Number.isInteger(dv.current) ? dv.current : 0;
       sel.classList.add("sx-vhide"); showName(sel.parentElement, nameOf(c, dv.id, cur), "sx-pname sx-pname-c");
@@ -814,7 +839,7 @@
       const help = selT().help; if (t.textContent !== help) t.textContent = help;
       // reading offsetLeft/offsetTop forces a full layout of the page (about 300 ms here): only when the window size or the profile state changed
       const posKey = innerWidth + "x" + innerHeight + "|" + selState;
-      if (t.dataset.sxPos !== posKey) { const inner = box.querySelector("div[data-sx-t]"); if (inner) { t.dataset.sxPos = posKey; t.style.left = inner.offsetLeft + "px"; t.style.top = (inner.offsetTop - 17) + "px"; } }
+      if (t.dataset.sxPos !== posKey) { const inner = box.querySelector("div[style*=\"width: 130px\"]"); if (inner) { t.dataset.sxPos = posKey; t.style.left = inner.offsetLeft + "px"; t.style.top = (inner.offsetTop - 17) + "px"; } }
     }
   }
   function startRename(i) {

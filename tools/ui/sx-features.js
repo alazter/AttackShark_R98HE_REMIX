@@ -21,7 +21,17 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
     let t1 = 0; const kick = (ms) => { clearTimeout(t1); t1 = setTimeout(() => { window.__sxK = (window.__sxK || 0) + 1; }, ms); };
     for (const ev of ["click", "keydown"]) addEventListener(ev, () => kick(350), true);
     let wrapped = false, st = "";
-    setInterval(() => {
+    /* What the app's own screens wait for (their effects only look at these when something is redrawn): connection, device list, the state of
+     * the device commands, sleep, signed-in user. Reading them is cheap; a redraw happens only when one of them changed. Without this the
+     * welcome screen stayed up to 33 s after the keyboard was ready unless the mouse moved over the window. */
+    const signature = (g) => {
+      const d = g.getCurrentDevice(), e = d?.灯效编辑, k = d?.按键修改动作;
+      return [g._isInitializingDevice, g.isWaitingServerResponse, g.isDeviceConnected, g.初始化设备列表?.length, g.getCurrentDeviceIdAddr(), g.currentUser?.id, g.languageCode,
+        d?.isOnline, d?.isSleep, d?.deviceType?.isBoot, d?.读取设备状态事件, d?.恢复默认状态事件, d?.按键层切换事件, d?.fn层切换事件, k ? k.type : "", d?.KB改键设置?.当前按键层,
+        e?.写入自定义层, e?.读取自定义层, e?.写入动态灯效, S().at?.connectionStatus].join();
+    };
+    const watch = () => {
+      setTimeout(watch, doc.querySelector("[data-sx-side]") ? 400 : 100); // quicker while the app is starting
       const g = S().g; if (!g) return;
       if (!wrapped) {
         for (let o = g; o && !wrapped; o = Object.getPrototypeOf(o)) {
@@ -29,25 +39,34 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
           if (d && d.set && d.configurable) { Object.defineProperty(o, "isLoading", { ...d, set(v) { const was = !!this._isLoading; d.set.call(this, v); if (was !== !!v) { kick(150); setTimeout(() => { window.__sxK = (window.__sxK || 0) + 1; }, 1500); } } }); wrapped = true; }
         }
       }
-      const now = (g._isInitializingDevice ? "i" : "") + (g.isWaitingServerResponse ? "s" : "");
-      if (now !== st) { st = now; kick(150); }
-    }, 500);
+      let now; try { now = signature(g); } catch { return; }
+      if (now !== st) { st = now; kick(wrapped && doc.querySelector("[data-sx-side]") ? 150 : 20); }
+    };
+    watch();
   }
   const lang = () => lsGet("currentLanguage") || "en";
 
   /* ------------------------------------------------ 1. remapped key labels */
   const SHORT = { Delete: "Del", Insert: "Ins", Backspace: "Bksp", PageUp: "PgUp", PageDown: "PgDn", PrintScreen: "PrtSc", ScrollLock: "ScrLk", CapsLock: "Caps", Escape: "Esc", ContextMenu: "Menu" };
+  // functions of the keyboard itself that the vendor shows by their internal code
+  const OWN = {
+    pt: { Powersave: "Economia", LEDMODELOOP: "Trocar efeito", LEDBIRINC: "Luz +", LEDBIRDEC: "Luz −" },
+    es: { Powersave: "Ahorro", LEDMODELOOP: "Cambiar efecto", LEDBIRINC: "Luz +", LEDBIRDEC: "Luz −" },
+    cn: { Powersave: "省电", LEDMODELOOP: "切换灯效", LEDBIRINC: "亮度 +", LEDBIRDEC: "亮度 −" },
+    en: { Powersave: "Power save", LEDMODELOOP: "Next effect", LEDBIRINC: "Light +", LEDBIRDEC: "Light −" },
+  };
+  const own = (n) => (OWN[lang()] || OWN.en)[String(n).replace(/^KEYCODE_/, "")] || n;
   function keyName(hid) {
     const s = S(); if (!hid) return "";
     const code = s.se.hidCodeMapHtmlCode(hid); if (!code) return "";
     const n = String(s.Mi(code) || code).replace(/\s+/g, " ").trim();
-    return SHORT[n] || n;
+    return SHORT[n] || own(n);
   }
   function labelFor(c) {
     const s = S(), t = () => (s.dt ? s.dt() : {});
     switch (c.type) {
       case "combo": return [c.skey, c.key, c.key2].filter(Boolean).map(keyName).filter(Boolean).join("+");
-      case "ConfigFunction": { const k = s.Tf ? s.Tf(c.key) : c.key; return t()[k] || String(k || ""); }
+      case "ConfigFunction": { const k = s.Tf ? s.Tf(c.key) : c.key; return t()[k] || own(k || ""); }
       case "ConfigMouse": { const k = s.C1 ? s.C1[c.key] : c.key; return t()[k] || String(k || ""); }
       case "ConfigMacro": return t()["宏"] || "Macro";
       default: return ""; // advanced keys (SnapKey, DKS, MT...) and disabled keys keep the original name
@@ -65,6 +84,7 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
     return entry.configs.find((c) => c.original === hid && c.index === index && ["combo", "ConfigFunction", "ConfigMouse", "ConfigMacro"].includes(c.type)) || null;
   }
   const ORIGINAL = new WeakMap(); // <text> -> {html, anchor, size, box}
+  const labelled = new WeakSet(); // key groups that carry a label of ours: only those need the original text back
   function restoreText(tx) {
     const o = ORIGINAL.get(tx); if (!o) return;
     tx.innerHTML = o.html;
@@ -75,6 +95,7 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
   /* Key labels are collected while the vendor redraws the keyboard and applied in one batch right after (still before painting):
    * all measurements first, then all changes, then the text-length fit. Measuring after every single change forced a full layout per key
    * (several seconds on the Fn page), and the page looked stuck while it was being built. */
+  const SKIN_FONT = 9.4; // key legends on our drawing (sx-features.css)
   const pendingLabels = new Map(); let flushQueued = false;
   function setLabel(group, label) {
     pendingLabels.set(group, label);
@@ -84,7 +105,7 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
     flushQueued = false; const items = [...pendingLabels]; pendingLabels.clear();
     const work = [];
     for (const [group, label] of items) { // pass 1: reads only
-      if (!group.isConnected) continue;
+      if (!group.isConnected) { labelled.add(group); continue; }
       const tx = group.querySelector("text"); if (!tx) continue;
       let o = ORIGINAL.get(tx);
       if (!label) { work.push({ tx }); continue; }
@@ -115,9 +136,26 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
     const sizes = []; // pass 3: reads only (text length against the key width)
     for (const f of fit) {
       let len = 0; try { len = f.tx.getComputedTextLength(); } catch {}
-      sizes.push(len > f.o.max ? Math.max(6, (parseFloat(getComputedStyle(f.tx).fontSize) * f.o.max) / len).toFixed(1) + "px" : "");
+      const now = parseFloat(getComputedStyle(f.tx).fontSize); if (now > SKIN_FONT) len *= SKIN_FONT / now; // measured before the drawing's own style reached it
+      if (len <= f.o.max) { sizes.push(""); continue; }
+      const base = Math.min(now, SKIN_FONT), one = (base * f.o.max) / len, label = f.tx.dataset.sxLabel;
+      if (one < 9) { // too small on one line: words go on two or three lines
+        const parts = label.replace(/([/+])(?=\S)/g, "$1\n").split(/\s+/).filter(Boolean), tries = [];
+        for (let limit = Math.max(...parts.map((p) => p.length)); limit < label.length; limit++) {
+          const lines = []; for (const p of parts) { const last = lines[lines.length - 1]; if (last && (last + " " + p).length <= limit) lines[lines.length - 1] += " " + p; else lines.push(p); }
+          if (lines.length > 1 && lines.length < 4) tries.push({ lines, size: Math.min(9, (one * label.length) / Math.max(...lines.map((l) => l.length)) * 0.95) });
+        }
+        const best = tries.sort((a, b) => b.size - a.size)[0];
+        if (best && best.size > one) { f.lines = best.lines; sizes.push(Math.max(5, best.size).toFixed(1) + "px"); continue; }
+      }
+      sizes.push(Math.max(5, one).toFixed(1) + "px");
     }
-    fit.forEach((f, k) => { if (sizes[k]) f.tx.style.fontSize = sizes[k]; }); // pass 4: writes
+    fit.forEach((f, k) => { // pass 4: writes
+      if (sizes[k]) f.tx.style.fontSize = sizes[k];
+      if (!f.lines) return;
+      const step = parseFloat(sizes[k]) * 1.15, top = f.o.y - ((f.lines.length - 1) * step) / 2;
+      f.tx.replaceChildren(...f.lines.map((line, i) => { const t = doc.createElementNS("http://www.w3.org/2000/svg", "tspan"); t.setAttribute("x", f.o.cx); t.setAttribute("y", top + i * step); t.textContent = line; return t; }));
+    });
   }
   // Called by the vendor keyboard renderer for every key after it has chosen the visible state group.
   window.__sxKeyLabel = (ui, code) => {
@@ -130,7 +168,9 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
       for (const state of Object.values(ui.status)) {
         const group = state && state.id && state.id[code];
         if (!group || !group.querySelector) continue;
-        if (label && group.style.display === "none") continue;
+        if (group.style.display === "none") continue; // put right when it is shown
+        if (!label && !labelled.has(group)) continue;
+        if (label) labelled.add(group); else labelled.delete(group);
         setLabel(group, label);
       }
     } catch (e) { console.warn("sx key label", e); }
@@ -324,20 +364,23 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
     const cv = pageCover = doc.createElement("div"), t0 = Date.now(); let lastSig = "", stable = 0;
     cv.style.cssText = "position:fixed;top:0;bottom:0;right:0;z-index:100;background:" + (dark ? "#0e1015" : "#f4f5f7") + ";left:" + Math.round(side.getBoundingClientRect().right) + "px";
     doc.body.appendChild(cv);
+    // the page has stopped changing: nothing was added to or removed from it for a moment (it used to wait a fixed 1.2 s on every page)
+    let lastChange = performance.now(), changed = false; const seenMo = new MutationObserver(() => { lastChange = performance.now(); changed = true; });
+    seenMo.observe(doc.getElementById("app") || doc.body, { childList: true, subtree: true });
     if (knobCard) knobCard.style.display = "none"; backupUi(false); legendUi(null); arrowUi(null);
     const poll = () => {
       const el = Date.now() - t0, g = S().g;
-      if (performance.now() - arrangedAt < 120) { setTimeout(poll, 100); return; } // the layout was just changed: measure a little later
-      let ok = el > 1200;
-      if (ok && el < 4500 && [...doc.querySelectorAll("svg[width]")].some((v) => Number(v.getAttribute("width")) >= 500 && !v.parentElement.closest("svg") && v.classList.contains("sx-pending"))) ok = false; // skin still being drawn
+      if (performance.now() - arrangedAt < 120) { setTimeout(poll, 60); return; } // the layout was just changed: measure a little later
+      let ok = el > 1200 || (changed && el > 250 && performance.now() - lastChange > 140);
+      if (ok && el < 2500 && [...doc.querySelectorAll("svg[width]")].some((v) => Number(v.getAttribute("width")) >= 500 && !v.parentElement.closest("svg") && v.classList.contains("sx-pending"))) ok = false; // skin still being drawn
       if (ok) { // the right-hand column (profile selector, read/reset/calibrate, My profiles, look button) must have stopped moving
         const parts = [...doc.querySelectorAll("[data-sx-profsel],.sx-open-profiles,.sx-kb-look,.sx-selhelp,#sx-knob,#sx-backup,[data-sx-factory],.sx-open-profiles ~ *,#app div[style*=\"margin: 5px\"][style*=\"cursor: pointer\"]")].map((n) => { const r = n.getBoundingClientRect(); return Math.round(r.left) + "," + Math.round(r.top) + "," + Math.round(r.width); }).join("|");
         if (doc.querySelector(".sx-open-profiles") && (!doc.querySelector(".sx-kb-look") || (!(S().g && S().g.isFnLayer) && (!doc.querySelector("[data-sx-profsel]") || !doc.querySelector(".sx-selhelp"))))) ok = false; // the Fn page has no profile selector
-        else if (parts !== lastSig) { lastSig = parts; stable = 0; ok = false; } else ok = ++stable >= 4;
+        else if (parts !== lastSig) { lastSig = parts; stable = 0; ok = false; } else ok = ++stable >= 3;
       }
-      if (ok || el > 6000) { window.__sxCover = { ms: el, ok, sig: lastSig }; cv.style.transition = "opacity .2s ease"; cv.style.pointerEvents = "none"; cv.style.opacity = "0"; pageCover = null; updateKnob(); setTimeout(() => cv.remove(), 260); } else setTimeout(poll, 100);
+      if (ok || el > 6000) { window.__sxCover = { ms: el, ok, sig: lastSig }; cv.style.transition = "opacity .2s ease"; cv.style.pointerEvents = "none"; cv.style.opacity = "0"; pageCover = null; seenMo.disconnect(); updateKnob(); setTimeout(() => cv.remove(), 260); } else setTimeout(poll, 60);
     };
-    setTimeout(poll, 100);
+    setTimeout(poll, 60);
   }, true);
   function updateKnob() {
     const g = S().g, codes = knobCodes();
@@ -628,7 +671,7 @@ window.__sxW = (() => { const m = new Map(); return (k, measure) => { let w = m.
     const pl = custom && room ? Math.round((w - 8) / (Number(col.style.zoom) || 1)) + "px" : "";
     if (col.style.paddingLeft !== pl) { col.style.paddingLeft = pl; col.style.boxSizing = pl ? "border-box" : ""; }
     // the profile selector sits in the right-hand group (same left edge as the buttons), like on the key-mapping tab
-    const pr = want ? Math.round(w / (Number(col.style.zoom) || 1)) + "px" : ""; if (col.style.getPropertyValue("--sx-pr") !== pr) { if (pr) col.style.setProperty("--sx-pr", pr); else col.style.removeProperty("--sx-pr"); }
+    const pr = want ? Math.round((w - 4) / (Number(col.style.zoom) || 1)) + "px" : ""; if (col.style.getPropertyValue("--sx-pr") !== pr) { if (pr) col.style.setProperty("--sx-pr", pr); else col.style.removeProperty("--sx-pr"); }
     if (want !== (col.getAttribute("data-sx-cols") === "2")) {
       if (want) col.setAttribute("data-sx-cols", "2"); else col.removeAttribute("data-sx-cols");
       if (want) top.parentElement?.setAttribute("data-sx-topwrap", ""); else top.parentElement?.removeAttribute("data-sx-topwrap");

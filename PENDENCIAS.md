@@ -15,11 +15,30 @@ Pedidos ainda não feitos ou ainda não confirmados.
 - [ ] Login continua após desligar o computador (já confirmado ao reabrir o app).
 - [ ] Atualização de firmware e serviços de música, cor da tela e informações do sistema (nunca testados).
 
-## Fluidez da navegação (r4)
-- A r4 corrigiu as duas maiores causas de lentidão (programa de jogos iniciado a cada 5 s e a lista de perfis varrendo a página inteira) e a busca do assistente de IA, que agora só roda nas últimas páginas.
-- **Se o usuário reclamar de falta de fluidez:** abordar a otimização maior do teclado. O desenho do teclado tem cerca de 27.700 elementos SVG (8 versões do teclado, em 3 camadas) e custa de 2 a 2,6 s por troca de página no teclado e no Fn. A ideia é o app construir só as versões de que precisa na hora, no trecho do fabricante que monta o teclado (`hydrateKeyboard`).
-- Não esconder essas versões com `display: none`: foi testado e a seleção de teclas deixa de funcionar.
-- Depois de mexer nisso, testar seleção de teclas, passar o mouse, teclas modificadas e o card do knob.
+## Fluidez, abertura e consumo (r5)
+- O teclado desenhado agora guarda na página só o estado visível de cada tecla (`sx-kb.js`): de 34.466 para cerca de 8.800 elementos.
+- Troca de página: a cobertura sai quando a página para de mudar (0,8 a 1,4 s; antes 1,7 a 4 s).
+- Abertura: tela pronta em 19 a 30 s (antes cerca de 35 s). O que sobra é quase todo a espera de 20 s do DAC FiiO K1 (USB), que demora 10 s para dizer o nome a cada busca de aparelhos do serviço do fabricante. Só dá para resolver no Windows, com autorização do usuário.
+- Efeito de música: a lista de aparelhos de áudio era consultada a cada 5 s; agora é consultada quando o Windows avisa e uma vez por minuto. O serviço de som para ao sair do efeito (lógica testada fora do teclado; **falta conferir trocando o efeito de verdade**).
+- Com a janela coberta por outra durante a abertura, a página fica em pausa e só termina ao reaparecer (0,4 s). Medir a abertura sempre com a janela visível.
+- Seletor de perfis no tema claro: mostrava "Perfil 2" com o título por cima, porque o código dependia de uma marca que só existe no tema escuro (corrigido).
+- Não esconder os estados das teclas com `display: none` no CSS: a seleção de teclas deixa de funcionar.
+
+## Fonte do som do efeito de música
+- Em Iluminação, com "Seguir a música": "Fonte do som" e "Se ficar sem som". O auxiliar `sx-audio.exe` lê só o nível de cada saída e avisa qual seguir; troca após 3 s de silêncio (para uma saída escolhida ou "Procurar em todas") e volta assim que a primeira tocar.
+- A escolha vale para todos os perfis e só roda com o efeito de música ligado. Sem escolha, o comportamento é o de antes.
+
+## Perfis salvos: o que passou a ser guardado
+- Barra de luz lateral, estabilização do RT, modo anti-acionamento acidental e troca WASD/setas. Perfis antigos só ganham esses dados quando estiverem ativos; até lá, selecioná-los não mexe nessas opções.
+- [ ] Conferir no teclado a aplicação desses dados ao trocar entre dois perfis (só testado fora do teclado).
+
+## Proteção contra restaurar de fábrica (r5)
+- "Restaurar configurações de fábrica" agora pede confirmação. O botão Cancelar já vem selecionado.
+- Depois de um reset (pelo app, pelas teclas do teclado ou com o app fechado), a gravação automática não copia o teclado zerado para o perfil salvo. Ela volta quando um perfil é escolhido ou salvo.
+- Testado com teclado simulado; a janela foi conferida no app (Esc, Cancelar e clique fora não apagam nada). Nenhum reset real foi feito no teste.
+
+## Propostas a decidir
+- [ ] Efeitos controlados pelo software: o teclado aceita ao vivo 16 alturas de coluna (é assim que "Seguir a música" funciona), então medidores, ondas e reação à digitação por coluna cabem em menos de 1% do PC. Cor livre por tecla ao vivo não: a camada personalizada é gravada na memória permanente do teclado e não serve para animação.
 
 ## Limitações conhecidas
 - O preview de iluminação é uma simulação; o desenho de cada efeito pode diferir do teclado.

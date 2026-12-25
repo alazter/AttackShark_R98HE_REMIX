@@ -5,6 +5,48 @@ const path = require("path");
 
 module.exports = (electron) => {
   const { app, ipcMain, BrowserWindow, screen } = electron;
+
+  /* ---------------- faster start
+   * Every process of the app costs time to create and memory to keep. The page is local and there is only one, so the network, audio and
+   * camera-list services run inside the main process and no spare page process is kept waiting. */
+  app.commandLine.appendSwitch("enable-features", "NetworkServiceInProcess2,RunVideoCaptureServiceInBrowserProcess");
+  app.commandLine.appendSwitch("disable-features", "AudioServiceOutOfProcess,SpareRendererForSitePerProcess");
+
+  /* The vendor's keyboard service needs several seconds before it answers (it asks every HID device of the computer for its name). The page
+   * used to start it only after it had loaded itself; starting it here lets both happen at the same time. The page asks once with
+   * "sx-service" whether it is already on its way; in every other case (first run, new version, service left over) it does what it always did. */
+  let service = null, asked = false, told = false, starting = null, tries = 0;
+  const serviceFrom = path.join(__dirname, "..", "iot_manager"), serviceTo = path.join(app.getPath("userData"), "iot_manager");
+  const stampFile = path.join(app.getPath("userData"), "sx-service.json");
+  const programs = () => require("fs").readdirSync(serviceFrom).filter((f) => /\.(exe|dll)$/i.test(f)).sort();
+  // size and date of every file on both sides: unchanged since the last full comparison = still the same files
+  const stamp = () => JSON.stringify(programs().map((f) => [serviceFrom, serviceTo].map((d) => { const t = require("fs").statSync(path.join(d, f)); return [f, t.size, t.mtimeMs]; })));
+  // On a busy computer the service sometimes gives up because its own helper is not up yet: it is started again, three times at most. If
+  // another copy is already running it ends every time, and the page then does what it always did.
+  function launch() {
+    const child = require("child_process").spawn(path.join(serviceTo, "iot_manager_rs.exe"), [], { cwd: serviceTo, detached: true, stdio: "ignore", windowsHide: true });
+    child.once("error", () => { service = null; }); child.once("exit", (code) => { service = null; if (code && ++tries < 3 && process.uptime() < 30 && (!asked || told)) launch(); });
+    child.unref(); service = child;
+  }
+  async function compareAndLaunch() { // first start of a version: the copy in the user folder must hold exactly these files
+    const fsp = require("fs").promises, names = programs();
+    if (!names.includes("iot_manager_rs.exe")) return;
+    for (const f of names) {
+      const [a, b] = await Promise.all([fsp.readFile(path.join(serviceFrom, f)), fsp.readFile(path.join(serviceTo, f))]);
+      if (!a.equals(b)) return;
+    }
+    await fsp.writeFile(stampFile, stamp());
+    if (!asked) launch();
+  }
+  if (process.platform === "win32" && app.requestSingleInstanceLock()) {
+    let known = false; try { known = require("fs").readFileSync(stampFile, "utf8") === stamp(); } catch { /* not compared yet */ }
+    try { if (known) launch(); else starting = new Promise((r) => setImmediate(r)).then(compareAndLaunch).catch(() => {}); } catch { service = null; }
+  }
+  ipcMain.handle("sx-service", async () => {
+    if (asked) return false; // only the first start-up: a reconnect or a page reload restarts the service as before
+    await Promise.race([starting, new Promise((r) => setTimeout(r, 4000))]); asked = true;
+    return (told = !!(service && service.pid && service.exitCode === null));
+  });
   // The page asks for a memory clean-up when it is idle (sx-memory.js). The browser's own "low memory" collection
   // (what the developer tools run) frees far more than the script-level gc(): it also drops the internal caches.
   let lastClean = 0;
@@ -18,15 +60,17 @@ module.exports = (electron) => {
     } catch { try { if (!wc.isDestroyed()) wc.debugger.detach(); } catch {} }
   });
   const SIZE = { width: 360, height: 96 };
-  let win = null, ready = null, hideTimer = 0;
+  let win = null, ready = null, hideTimer = 0, makingNotice = false;
 
   function ensureWindow() {
     if (win && !win.isDestroyed()) return ready;
+    makingNotice = true;
     win = new BrowserWindow({
       ...SIZE, show: false, frame: false, transparent: true, resizable: false, movable: false, focusable: false,
       skipTaskbar: true, alwaysOnTop: true, hasShadow: false, fullscreenable: false,
       webPreferences: { nodeIntegration: false, contextIsolation: true, backgroundThrottling: false },
     });
+    makingNotice = false;
     win.setIgnoreMouseEvents(true);
     win.setAlwaysOnTop(true, "screen-saver");
     ready = win.loadFile(path.join(__dirname, "..", "dist", "sx-osd.html"));
@@ -133,6 +177,36 @@ module.exports = (electron) => {
   }
   app.on("browser-window-created", (_e, w) => taskbarIcon(w));
   nativeTheme.on("updated", () => BrowserWindow.getAllWindows().forEach(taskbarIcon));
+
+  /* ---------------- the window opens on the monitor it was last shown on (centred, same size as always).
+   * If that monitor is not connected, it opens on the main one and the remembered monitor is kept. */
+  let mainSeen = false, screensChanged = 0;
+  app.on("browser-window-created", (_e, w) => {
+    if (makingNotice || mainSeen) return; // only the first window that is not the on-screen notice: the app itself
+    mainSeen = true;
+    const fsw = require("fs"), store = path.join(app.getPath("userData"), "sx-window.json");
+    const key = (d) => [d.bounds.x, d.bounds.y, d.bounds.width, d.bounds.height].join();
+    let saved = null; try { saved = JSON.parse(fsw.readFileSync(store, "utf8")); } catch { /* first run */ }
+    const all = screen.getAllDisplays(), last = saved && (all.find((d) => key(d) === saved.key) || all.find((d) => d.id === saved.id));
+    if (last && last.id !== screen.getPrimaryDisplay().id) {
+      const a = last.workArea, [mw, mh] = w.getMinimumSize(), b = w.getBounds();
+      const width = Math.min(b.width, a.width), height = Math.min(b.height, a.height);
+      if (mw > a.width || mh > a.height) w.setMinimumSize(Math.min(mw, a.width), Math.min(mh, a.height));
+      const to = { x: a.x + Math.round((a.width - width) / 2), y: a.y + Math.round((a.height - height) / 2), width, height };
+      w.setBounds(to); w.setBounds(to); // the second call corrects the size when the monitors have different scaling
+    }
+    const mark = () => { screensChanged = Date.now(); };
+    screen.on("display-added", mark); screen.on("display-removed", mark); screen.on("display-metrics-changed", mark);
+    let timer = 0;
+    const remember = () => {
+      if (w.isDestroyed() || w.isMinimized() || !w.isVisible() || Date.now() - screensChanged < 5000) return; // Windows moved it, not the user
+      const d = screen.getDisplayMatching(w.getBounds()), next = { id: d.id, key: key(d) };
+      if (saved && saved.key === next.key && saved.id === next.id) return;
+      saved = next; try { fsw.writeFileSync(store, JSON.stringify(next)); } catch { /* ignore */ }
+    };
+    const later = () => { clearTimeout(timer); timer = setTimeout(remember, 600); };
+    w.on("move", later); w.on("maximize", later);
+  });
 
   require("./sx-update.js")(electron);
 

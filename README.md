@@ -16,11 +16,11 @@ O contador mostra o total de downloads de todas as versões publicadas.
 
 | Arquivo | SHA-256 |
 |---|---|
-| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (147,7 MB) | `53d05737c8aaeeb00ac6851c059c575bf2d211372095e0a3fb7a95530b52a758` |
+| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (147,7 MB) | `b23f75180b2a1b8f1350114476e1fc993a45bf5b4c7c29da60c037e837338e09` |
 
 Instala em `%LOCALAPPDATA%\Programs\Attack Shark Driver v4`, só para o seu usuário e sem administrador. Requer Windows 10/11 64-bit. O instalador não é assinado, então o SmartScreen pode avisar (*Mais informações → Executar assim mesmo*).
 
-> A release atual (**3.2.20-r4**) inclui todas as funcionalidades exclusivas descritas abaixo.
+> A release atual (**3.2.20-r5**) inclui todas as funcionalidades exclusivas descritas abaixo.
 
 Para conferir o arquivo baixado:
 ```powershell
@@ -52,11 +52,14 @@ Tudo o que existe no driver original continua funcionando. O que segue foi **acr
 - **Seletor “Perfis do teclado”** na página inicial e na de iluminação, com o nome do perfil em uso, nomes editáveis e ajuda (?).
 - **Troca rápida:** menu na bandeja, **atalhos globais** configuráveis (padrão `Ctrl+Alt+1`, `Ctrl+Alt+2`, `Ctrl+Alt+PageDown`) e **aviso na tela** ao trocar (duração e posição configuráveis).
 - **Exportar / importar** (`.json`): perfis salvos, configuração atual, macros e preferências, sem dados de login. Importar só adiciona.
+- **Perfil completo:** além das teclas, da camada Fn, dos switches e da luz, o perfil guarda a barra de luz, a estabilização do RT, o modo anti-acionamento acidental e a troca WASD/setas.
+- **Proteção contra restaurar de fábrica:** o botão pede confirmação, e a gravação automática não copia o teclado zerado para os perfis salvos.
 - Preferências e perfis são gravados em disco na hora e **sobrevivem a desligar o computador**.
 
 ### Iluminação
 - **Preview animado dos efeitos** sobre o desenho do teclado (cor, brilho, velocidade e direção), e também da **barra de luz**. É uma simulação; nada extra é enviado ao teclado.
 - **“Seguir a música” com ajuste de verdade:** sliders **Sensibilidade** e **Queda** (0 a 25, padrão 8) que mudam o ganho e a liberação do serviço de áudio do próprio driver. O teclado passa a reagir mais forte, mais fraco, mais rápido ou mais lento à música. O valor atual aparece ao lado do título. Não grava nada no firmware.
+- **Fonte do som** do “Seguir a música”: escolha qual saída de áudio a luz acompanha e qual usar quando a primeira ficar em silêncio.
 
 ### Teclado e teclas
 - **Capa do teclado** desenhada à mão (preto, branco ou automático, seguindo o tema), com cliques, seleção e marcadores no lugar certo.
@@ -71,6 +74,8 @@ Tudo o que existe no driver original continua funcionando. O que segue foi **acr
 - **Início silencioso:** abre só na bandeja quando o Windows inicia (opção em **Mais**).
 - **Manter conectado:** o login continua após reabrir o app.
 - **Atualização automática** pelos [Releases](https://github.com/alazter/AttackShark_R98HE_REMIX/releases) deste projeto: o app avisa, baixa, **confere o SHA-256** e instala por cima, mantendo seus dados. Botão de atualização e atalho do GitHub no topo.
+- **Abre no último monitor** em que a janela estava.
+- **Abertura e troca de página mais rápidas**, com o mesmo desenho do teclado usando cerca de um quarto dos elementos na tela.
 - **Menos memória:** o processo da página caiu de ~1 GB para ~0,6 GB, e há limpeza periódica quando o app está parado ou escondido.
 - Ícone novo do app, da bandeja e da barra de tarefas (claro/escuro), janela **redimensionável**, **tema claro/escuro**, **português do Brasil** e logo novo.
 
@@ -121,11 +126,11 @@ A build é reproduzível: a partir do mesmo original, os arquivos gerados saem i
 |---|---|
 | `tools/build.ps1` | Build completo a partir do instalador original |
 | `tools/sanitize.cjs` | Patches de segurança no código do app (cada troca exige exatamente 1 ocorrência no original) |
-| `tools/apply_features.cjs` | Aplica as funcionalidades exclusivas (perfis, preview de luz, capa do teclado, bandeja, atualização...) e compila `sx-mic.exe` / `sx-discord.exe` |
+| `tools/apply_features.cjs` | Aplica as funcionalidades exclusivas (perfis, preview de luz, capa do teclado, bandeja, atualização...) e compila os auxiliares em C# (`sx-mic`, `sx-discord`, `sx-procs`, `sx-audio`) |
 | `tools/apply_ui.cjs` | Camada de interface: idioma, tema, bandeiras, logo, IA no "Mais", janela redimensionável |
 | `tools/make_strings_pt.cjs` | Gera `strings_pt.json` com as correções de pt-BR |
 | `tools/ui/` | Camada de interface: `sanitized-ui.*` (idioma, tema) e `sx-*.js` / `sx-features.css` (funcionalidades exclusivas), logos e arte do teclado |
-| `tools/sx-mic/` | Fontes em C# das teclas de microfone e de Discord |
+| `tools/sx-mic/` | Fontes em C# dos auxiliares: microfone, Discord, programas abertos e saídas de áudio |
 | `tools/make_icons.ps1` | Gera os ícones do app, da bandeja e da barra de tarefas |
 | `docs/img/` | Capturas de tela usadas neste README |
 | `tools/fuses.cjs` | Configura os fuses de segurança do Electron |

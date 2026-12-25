@@ -80,14 +80,40 @@
     for (const f of [4, 5, 6, 7, 8, 9]) if (c[CF[f]] !== undefined) { const b = new Uint8Array(4); new DataView(b.buffer).setFloat32(0, c[CF[f]], true); out.push((f << 3) | 5, ...b); }
     return new Uint8Array(out);
   }
+  /* Sound source of the music effect. The service listens to Windows' default output unless it is told another one. sx-audio.exe watches the level of the
+   * chosen output (and of a second one, used while the first is silent) and says which to follow. Nothing runs until the user picks something here,
+   * and only while the music effect is on. "*" = Windows' default output, "" = none. */
+  const SRC = { first: "sx-live-src1", second: "sx-live-src2" };
+  const srcGet = (k) => { try { return localStorage.getItem(SRC[k]); } catch { return null; } };
+  let srcProc = null, srcKey = "", srcUse = "", srcList = null;
+  const helperPath = () => window.require("path").join(window.require("@electron/remote").app.getAppPath(), "sx", "sx-audio.exe");
+  function srcStop() { const p = srcProc; srcProc = null; srcKey = ""; if (p) { try { p.stdin.end(); p.kill(); } catch { /* gone */ } } }
+  function srcSync() {
+    let on = false; try { on = MUSIC_TYPES.includes(S().g.getCurrentDevice().light.lightType); } catch { /* no keyboard yet */ }
+    const a = srcGet("first"), b = srcGet("second") || "", touched = !!a || !!b, key = (a || "*") + "\n" + b;
+    if (!on || !touched) { srcStop(); srcUse = ""; return; }
+    if (srcProc && srcKey === key) return;
+    srcStop();
+    try {
+      const ch = window.require("child_process").spawn(helperPath(), ["watch", a || "*", b], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+      srcProc = ch; srcKey = key; let buf = ""; ch.stdout.setEncoding("utf8");
+      ch.stdout.on("data", (s) => { if (srcProc !== ch) return; buf += s; const l = buf.split("\n"); buf = l.pop(); for (const x of l) if (x.startsWith("USE\t")) { srcUse = x.slice(4).replace(/\r$/, ""); srcApply(3); } });
+      const gone = () => { if (srcProc === ch) { srcProc = null; srcKey = ""; } }; // started again by the next round
+      ch.on("exit", gone); ch.on("error", gone);
+    } catch (e) { console.warn("sx sound source", e); }
+  }
+  function srcApply(tries) { if (live.busy && tries) setTimeout(() => srcApply(tries - 1), 300); else liveSync(true); }
+  window.addEventListener("beforeunload", srcStop);
   async function liveSync(force) {
     const g = lset("gain"), f = lset("fall");
-    if (live.busy || (g === null && f === null) || (!force && Date.now() < live.next)) return;
+    if (live.busy || (g === null && f === null && !srcUse) || (!force && Date.now() < live.next)) return;
     live.busy = true;
     try {
       const cur = await grpc("GetConfiguration", new Uint8Array(0)); if (!cur) return;
       const c = cfgParse(cur), wg = LGAIN[g ?? DEF], wr = LREL[f ?? DEF];
-      if (Math.abs(c.gain - wg) < 1e-3 && Math.abs(c.release_factor - wr) < 1e-3) return;
+      const src = srcUse && c.audio_device_id !== srcUse;
+      if (!src && Math.abs(c.gain - wg) < 1e-3 && Math.abs(c.release_factor - wr) < 1e-3) return;
+      if (src) c.audio_device_id = srcUse;
       c.gain = wg; c.release_factor = wr; // every other field is sent back exactly as the service reported it
       await grpc("Configure", cfgEncode(c));
     } catch { live.next = Date.now() + 60000; /* the audio service is not running: try again later */ } finally { live.busy = false; }
@@ -299,7 +325,61 @@
   /* The Sensibilidade/Queda sliders belong to the keyboard's own "Follow the music" effects: shown while one of them is chosen. */
   function musicTick() {
     const light = view && lightState();
-    if (light && MUSIC_TYPES.includes(light.type)) musicOpts(); else if (opts) opts.hidden = true;
+    if (light && MUSIC_TYPES.includes(light.type)) { musicOpts(); sourceOpts(); } else { if (opts) opts.hidden = true; if (srcBox) srcBox.hidden = true; }
+  }
+  /* "Sound source": two lists under the effect buttons */
+  let srcBox = null;
+  function srcRead() { // names of the outputs, read when the lists come into view
+    try {
+      window.require("child_process").execFile(helperPath(), ["list"], { windowsHide: true, timeout: 5000, encoding: "utf8" }, (err, out) => {
+        if (err) return;
+        const l = String(out).split(/\r?\n/), names = [...new Set(l.filter((x) => x.startsWith("L\t")).map((x) => x.slice(2)))].sort((a, b) => a.localeCompare(b));
+        srcList = { def: (l.find((x) => x.startsWith("D\t")) || "").slice(2), names }; srcFill();
+      });
+    } catch (e) { console.warn("sx sound source", e); }
+  }
+  function srcFill() {
+    if (!srcBox) return;
+    const pt = localStorage.getItem("currentLanguage") === "pt", short = (n) => n.replace(/ \(VB-Audio [^)]*\)$/, "");
+    const L = pt ? { first: "Fonte do som", second: "Se ficar sem som", def: "Padrão do Windows", none: "Não trocar", any: "Procurar em todas", off: " (desconectada)" } : { first: "Sound source", second: "When it is silent", def: "Windows default", none: "Do not switch", any: "Search all outputs", off: " (not connected)" };
+    srcBox.querySelector(".tip").textContent = pt
+      ? "A luz segue a \"Fonte do som\". Se ela ficar 3 segundos em silêncio, passa para a escolhida aqui, se estiver tocando. Quando a primeira voltar a tocar, a luz volta para ela.\n\nProcurar em todas: testa as saídas, começando pela padrão do Windows, até achar uma com som. Pode acabar seguindo uma chamada do Discord.\n\nNão trocar: fica sempre na primeira."
+      : "The light follows the \"Sound source\". After 3 seconds of silence it moves to the one chosen here, if that one is playing. When the first plays again, the light goes back to it.\n\nSearch all outputs: tries every output, Windows' default one first, until one has sound. It may end up following a Discord call.\n\nDo not switch: always stays with the first.";
+    for (const s of srcBox.querySelectorAll("select")) {
+      const k = s.dataset.key, cur = srcGet(k) ?? (k === "first" ? "*" : ""), other = k === "second" ? srcGet("first") || "*" : null;
+      const items = [["*", L.def + (srcList?.def ? ": " + short(srcList.def) : "")], ...(srcList?.names || []).map((n) => [n, short(n)])].filter(([v]) => v !== other);
+      if (k === "second") items.unshift(["", L.none], ["**", L.any]);
+      if (!items.some(([v]) => v === cur)) items.push([cur, short(cur) + (srcList ? L.off : "")]);
+      const sig = JSON.stringify([items, cur]); s.parentElement.querySelector("span").textContent = L[k];
+      if (s.dataset.sig !== sig && doc.activeElement !== s) { s.dataset.sig = sig; s.replaceChildren(...items.map(([v, t]) => new Option(t, v))); s.value = cur; }
+    }
+  }
+  function sourceOpts() {
+    const grid = [...doc.querySelectorAll('#app div[style*="repeat(auto-fill, 110px)"]')].find((e) => e.getClientRects().length && e.lastElementChild);
+    if (!grid) { if (srcBox) srcBox.hidden = true; return; }
+    if (!srcBox || !srcBox.isConnected) {
+      srcBox = Object.assign(doc.createElement("div"), { id: "sx-music-src", hidden: true });
+      for (const k of ["first", "second"]) {
+        const l = doc.createElement("label"), s = doc.createElement("select"); s.dataset.key = k; l.append(doc.createElement("span"), s); srcBox.append(l);
+        s.addEventListener("change", () => {
+          try {
+            localStorage.setItem(SRC[k], s.value);
+            // a chosen output falls back to the default one unless told otherwise; the same output twice makes no sense
+            if (k === "first") { if (srcGet("second") === null && s.value !== "*") localStorage.setItem(SRC.second, "*"); else if (srcGet("second") === s.value) localStorage.setItem(SRC.second, ""); }
+          } catch { /* ignore */ }
+          s.blur(); srcFill(); srcSync();
+        });
+      }
+      const help = Object.assign(doc.createElement("button"), { type: "button", className: "q", textContent: "?" }), tip = Object.assign(doc.createElement("div"), { className: "tip", hidden: true });
+      help.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); tip.hidden = !tip.hidden; });
+      doc.addEventListener("click", () => { tip.hidden = true; });
+      srcBox.append(help, tip); doc.body.appendChild(srcBox);
+    }
+    if (srcBox.hidden) srcRead();
+    srcBox.hidden = false; srcFill();
+    const r = grid.getBoundingClientRect(), b = grid.firstElementChild.getBoundingClientRect(), e = grid.lastElementChild.getBoundingClientRect();
+    srcBox.style.left = Math.round(b.left) + "px"; srcBox.style.maxWidth = Math.round(r.right - b.left) + "px";
+    srcBox.style.top = Math.round(Math.min(e.bottom + 14, innerHeight - srcBox.offsetHeight - 24)) + "px";
   }
   /* sensitivity and fall of the keyboard's music effect: in the right-hand settings column, under the effect's own settings, drawn like the app's own sliders;
    * it always stays inside the card (compact: the end labels go away when the window is too short) */
@@ -334,7 +414,7 @@
       if (key && !e.repeat) { lastReal = performance.now() / 1000; press(key, lastReal); }
     }, true);
     setInterval(() => { try { check(); musicTick(); } catch (e) { console.warn("sx light", e); } }, 600);
-    setTimeout(() => liveSync(), 4000); setInterval(() => liveSync(), 10000); // keeps a stored choice if the audio service was restarted
+    const round = () => { srcSync(); liveSync(); }; setTimeout(round, 4000); setInterval(round, 10000); // keeps a stored choice if the audio service was restarted
   }
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start); else start();
 })();

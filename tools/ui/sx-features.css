@@ -27,7 +27,7 @@ img[src$="topnav_logo.png"] { width: 200px !important; height: 52px !important; 
 #app g[data-sx-rgb="sel"] text { fill: #fff !important; }
 
 /* switch-type badge: dark, bold number on the coloured corner (readable in every state) */
-#app svg text#__text__1__, #app g[data-sx-rgb] text#__text__1__ { fill: #111 !important; font-weight: 800 !important; }
+#app svg text[fill="#3E3E3E"][font-family="MiSans-Medium"], #app g[data-sx-rgb] text[fill="#3E3E3E"][font-family="MiSans-Medium"] { fill: #111 !important; }
 /* sidebar, dark theme: dark icon and label on the highlighted (teal / blue) item */
 html[data-sx-theme="dark"] [data-sx-side] svg#current path[fill]:not([fill="none"]),
 html[data-sx-theme="dark"] [data-sx-side] svg#hover path[fill]:not([fill="none"]),
@@ -394,7 +394,7 @@ html[data-sx-theme="dark"] div[style*="rgba(0, 0, 0, 0.85)"] { background-color:
 .sx-pname:has(input) { pointer-events: auto; }
 .sx-pname-edit { width: 100%; box-sizing: border-box; padding: 1px 4px; border: 1px solid #3fbfa6; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: center; outline: none; }
 .sx-rowicon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); display: inline-flex; color: #3fbfa6; pointer-events: none; }
-[data-sx-profsel] div[data-sx-t] { position: relative; }
+[data-sx-profsel] div[style*="width: 130px"] { position: relative; }
 .sx-rename { cursor: pointer; }
 .sx-selhelp { position: absolute; right: -26px; top: 9px; width: 18px; height: 18px; padding: 0; border: 1.4px solid #3fbfa6; border-radius: 50%; background: transparent; color: #2fa38c; font: inherit; font-size: 11px; line-height: 14px; cursor: pointer; }
 .sx-selhelp:hover { background: #3fbfa6; color: #08201b; }
@@ -564,14 +564,26 @@ html:not([data-sx-theme="dark"]) #sx-lightsel .it.on { color: #1d8f7a; }
 #sx-music-opts .e i { font-style: normal; }
 #sx-music-opts.tight .e { display: none; }
 #sx-music-opts[hidden] { display: none; }
+/* sound source of the music effect, under the effect buttons */
+#sx-music-src { position: fixed; z-index: 58; display: flex; gap: 14px; }
+#sx-music-src[hidden] { display: none; }
+#sx-music-src label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; line-height: 15px; }
+#sx-music-src select { width: 310px; max-width: 100%; height: 32px; padding: 0 10px; border: 1px solid #cfd5df; border-radius: 10px; background: #fff; color: #1f2125; font: inherit; cursor: pointer; }
+#sx-music-src .q { align-self: flex-end; width: 18px; height: 18px; margin: 0 0 7px -6px; padding: 0; border: 1.4px solid #989898; border-radius: 50%; background: transparent; color: #989898; font: inherit; font-size: 11px; line-height: 14px; cursor: pointer; }
+#sx-music-src .q:hover { border-color: #74ebd5; color: #74ebd5; }
+#sx-music-src .tip { position: absolute; right: 0; bottom: 42px; width: 340px; padding: 12px; border: 1px solid #e2e4e8; border-radius: 10px; background: #fff; color: #3e3e3e; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); font-size: 12px; line-height: 16px; white-space: pre-line; }
+#sx-music-src .tip[hidden] { display: none; }
+html[data-sx-theme="dark"] #sx-music-src .tip { border-color: #313847; background: #1e232e; color: #e6e9f0; }
+html[data-sx-theme="dark"] #sx-music-src { color: #e6e9f0; }
+html[data-sx-theme="dark"] #sx-music-src select { border-color: #3a4150; background: #1c2029; color: #e6eaf2; }
 
 /* tab "Profile per game" in the keyboard settings (button after the vendor's tabs + panel over the content area) */
 #sx-gametab { position: fixed; z-index: 5; display: none; align-items: center; box-sizing: border-box; white-space: nowrap; cursor: pointer; user-select: none; transition: filter .12s ease; }
 #sx-gametab:hover { filter: brightness(1.3); }
 #sx-gamepanel { position: fixed; z-index: 5; display: none; box-sizing: border-box; overflow: auto; padding: 18px 26px 24px; border-radius: 0 12px 12px 12px; font-size: 14px; font-family: "Source Han Sans SC-Regular", sans-serif; }
-body[data-sx-gametab] #current { background: transparent !important; }
-body[data-sx-gametab] #current [id="#text"] { color: var(--sx-gt-dim) !important; }
-body[data-sx-gametab] #current > :not([id="#text"]) { opacity: 0 !important; }
+body[data-sx-gametab] #bottom-wrapper-container #current { background: transparent !important; }
+body[data-sx-gametab] #bottom-wrapper-container #current [id="#text"] { color: var(--sx-gt-dim) !important; }
+body[data-sx-gametab] #bottom-wrapper-container #current > :not([id="#text"]) { opacity: 0 !important; }
 #sx-gamepanel h4 { margin: 0 0 4px; font-size: 17px; font-weight: 600; }
 #sx-gamepanel p { margin: 0 0 14px; font-size: 13px; opacity: .7; }
 #sx-gamepanel .sx-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 9px 0; font-size: 14px; }
@@ -593,3 +605,29 @@ body[data-sx-gametab] #current > :not([id="#text"]) { opacity: 0 !important; }
 #sx-knob .sx-kc-row span { opacity: .7; }
 #sx-knob .sx-kc-row select { width: 100%; padding: 4px 6px; border-radius: 7px; border: 1px solid rgba(128,128,128,.4); background: rgba(128,128,128,.12); color: inherit; font: inherit; font-size: 12px; }
 #sx-knob .sx-kc-row select option { color: #1b1f27; background: #fff; }
+
+/* ---- alignment (r5) ---- */
+/* Fn page: our two buttons share the left edge of the buttons above them */
+#app div[style*="align-items: center"][style*="height: 100%"] > .sx-open-profiles, #app div[style*="align-items: center"][style*="height: 100%"] > .sx-kb-look { align-self: flex-start; margin-left: 4px; }
+/* macro page: both panels start and end at the same height, "Save" stays on the toolbar line, nothing scrolls by a few pixels */
+#macro-editing-page-container > #right-container { justify-content: flex-start !important; }
+#macro-editing-page-container > #right-container > div:first-child { flex: 0 0 auto !important; }
+#right-container > #macro-events-container { flex: 1 1 0% !important; min-height: 0 !important; }
+#macro-events-container > div:first-child { padding: 10px 12px !important; flex-shrink: 0; }
+#macro-events-container > div:first-child > div { margin-left: 2px !important; margin-right: 2px !important; }
+/* two-column side column: title over the selector, one left edge for all the buttons, room between the legend and the buttons */
+#app [data-sx-cols="2"] { align-self: flex-start !important; }
+#app [data-sx-cols="2"] .sx-selttl { left: var(--sx-pr, 0px) !important; }
+#app [data-sx-cols="2"] .sx-ler-clone { justify-content: flex-start !important; }
+#app [data-sx-cols="2"] > div:not([data-sx-profsel]) > div[style*="padding-left: 10px"] { padding-left: 2px !important; }
+/* switch tab: the two travel values of a key no longer run into each other or into the second line of the number pad legends */
+#app svg.sx-skinned text[font-size="8"] { font-size: 7px; }
+html[data-sx-keytab="switch"] #app svg.sx-skinned text[data-sx-2] { transform: translateY(-5px); }
+/* lists with a thin scrollbar use the standard property, which ignores the dark rules above */
+html[data-sx-theme="dark"] #app div[style*="scrollbar-width"] { scrollbar-color: #343d50 transparent; }
+/* dark theme: dark caption on the teal buttons from the first frame (the colour pass used to reach it a moment later) */
+html[data-sx-theme="dark"] #app div[style*="background: rgb(116, 235, 213)"] > [id="#title"] { color: rgb(31, 33, 37) !important; }
+/* confirmation before the factory reset */
+#sx-dialog .sx-ask { width: 440px; }
+#sx-dialog .sx-ask-text { margin: 10px 0; font-size: 13.5px; line-height: 20px; }
+#sx-dialog button.sx-danger, html[data-sx-theme="dark"] #sx-dialog button.sx-danger { background: transparent; border: 1px solid #ff5c5c; color: #ff5c5c; }
