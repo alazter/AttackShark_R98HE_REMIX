@@ -85,10 +85,11 @@
       if (Date.now() > end) fail("busy");
     }
   }
-  function capture(d, only) { // `only`: another slot than the active one, read from the vendor cache (lighting is only known for the active slot)
+  function capture(d, only, left) { // `only`: another slot than the active one, read from the vendor cache (lighting is only known for the active slot)
+    // `left`: that slot was active until a moment ago, so what the keyboard has only one of (lighting, Fn layer, report rate...) is still its own
     const { pt, Ea } = S(), id = String(d.deviceType.id);
     const cache = JSON.parse(lsGet(pt + "_" + id) || "null");
-    const cur = d.KB改键设置.当前按键层, slot = only === undefined ? cur : only, fnSlot = only === undefined ? d.KB改键设置.当前Fn按键层 : only;
+    const cur = d.KB改键设置.当前按键层, slot = only === undefined ? cur : only, fnSlot = only === undefined || left ? d.KB改键设置.当前Fn按键层 : only;
     const layers = (cache?.configs || []).filter((c) => c.profile === slot).sort((a, b) => a.sonProfile - b.sonProfile)
       .map((c) => ({ sonProfile: c.sonProfile, configs: c.configs || [] }));
     if (!layers.some((l) => l.sonProfile === 0)) fail("notread");
@@ -97,9 +98,9 @@
     const fn = {};
     for (const c of cache.fnConfigs || []) if (c.profile === fnSlot && c.sonProfile === 0) fn[c.fnSys] = c.configs || [];
     let light = null;
-    const type = slot !== cur ? null : d.light?.lightType, values = type && d.light.data?.[type];
+    const type = slot !== cur && !left ? null : d.light?.lightType, values = type && d.light.data?.[type];
     if (values) light = { type, values: Object.fromEntries(LIGHT_FIELDS.filter((k) => values[k] !== undefined).map((k) => [k, values[k]])) };
-    return clone({ deviceId: id, deviceName: d.deviceType.displayName || d.deviceType.name || id, layers, modes, fn, light, reportRate: d.其他设置?.reportRate, ...(slot === cur ? { extra: extraNow(d) } : {}) });
+    return clone({ deviceId: id, deviceName: d.deviceType.displayName || d.deviceType.name || id, layers, modes, fn, light, reportRate: d.其他设置?.reportRate, ...(slot === cur || left ? { extra: extraNow(d) } : {}) });
   }
   /* the rest of the active setup, kept with the profile as well: light bar, rapid-trigger stabilisation, accidental-touch protection and the
    * WASD/arrows swap. Profiles saved before this existed have no `extra`: selecting one leaves these settings as they are. */
@@ -189,7 +190,7 @@
   let lastWrite = 0;
   async function exclusive(task) {
     if (working) fail("busy");
-    working = true; api.revision++;
+    working = true; settled = ""; api.revision++; // a write changes what the keyboard has only one of: it no longer tells about the place left before
     try { return await task(); } finally { working = false; lastWrite = Date.now(); api.revision++; }
   }
   const find = (id) => load().profiles.find((p) => p.id === id) || fail("missing");
@@ -317,7 +318,7 @@
           if (idle(d) && Date.now() - lastWrite > 6000) { try { now = capture(d); } catch {} }
           if (now && !wiped(key, p, now) && same(now) !== same(p)) Object.assign(p, now, { updatedAt: new Date().toISOString() });
         }
-        pend = null; seen = ""; lastWrite = Date.now(); trusted.clear();
+        pend = null; seen = ""; settled = ""; lastWrite = Date.now(); trusted.clear();
         hold(Object.keys(lib.active).filter((k) => k.startsWith(d.deviceType.id + ":")));
       } catch (e) { console.warn("sx reset", e); }
     },
@@ -423,19 +424,35 @@
    * Whatever is changed on the keyboard while a saved profile is selected is copied into that profile in the background (nothing is written to the
    * keyboard). A change has to stay the same for two checks in a row and no profile may have been written or switched a moment ago, so a
    * setup that is still being read or written is never taken for the user's edit. */
-  let resting = 0, fnTries = 0, seen = "", lastKey = "", pend = null; // pend: a change seen once but not yet saved
+  let resting = 0, fnTries = 0, seen = "", lastKey = "", pend = null, settled = ""; // pend: a change seen once but not yet saved; settled: the place whose own setup is known to be the one in the keyboard
+  /* The place was changed with the keyboard's own keys: the setup of the place just left, as it was at that moment. Its keys and switches are in the
+   * vendor cache; the rest is still in the keyboard, because nothing of the new place's profile has been applied yet. */
+  function leftNow(d, saved) {
+    const [model, place] = lastKey.split(":");
+    if (settled !== lastKey || model !== String(d.deviceType.id) || saved.deviceId !== model) return null;
+    try {
+      const now = capture(d, Number(place), true);
+      if (saved.modes?.length && !now.modes?.length) return null;
+      return custom(saved) >= 2 && custom(now) === 0 ? null : now; // everything gone at once is a reset, not an edit
+    } catch { return null; }
+  }
   const autoOn = () => { try { return JSON.parse(lsGet("sx-profile-settings") || "{}").autosave !== false; } catch { return true; } };
   setInterval(() => {
     try {
       if (working || !autoOn()) return;
-      const d = device(); if (!d) { trusted.clear(); return; }
+      const d = device(); if (!d) { trusted.clear(); settled = ""; return; }
+      if (reading(d)) settled = "";
       if (!idle(d) || !lightRead(d)) return;
       const key = slotKey(d);
       if (key !== lastKey) { // another keyboard profile became active (or the app has just started): its own lighting comes with it
         // a change made just before switching is kept for the profile it was made on
         const lib0 = load();
-        if (pend && pend.key === lastKey) { const q = lib0.profiles.find((x) => x.id === lib0.active[pend.key]); if (q && !wiped(pend.key, q, pend.now)) { Object.assign(q, pend.now, { updatedAt: new Date().toISOString() }); store(); } }
-        pend = null; lastKey = key; seen = ""; lastWrite = Date.now();
+        const q = lastKey && lib0.profiles.find((x) => x.id === lib0.active[lastKey]);
+        if (q) {
+          const last = leftNow(d, q) || (pend && pend.key === lastKey ? pend.now : null);
+          if (last && !wiped(lastKey, q, last) && same(last) !== same(q)) { Object.assign(q, last, { updatedAt: new Date().toISOString() }); store(); }
+        }
+        pend = null; settled = ""; lastKey = key; seen = ""; lastWrite = Date.now();
         const o = lib0.profiles.find((x) => x.id === lib0.active[key]);
         if (o?.light && canon(lightNow(d)) !== canon(o.light)) applyLight(d, o.light);
         if (o?.extra && canon(extraNow(d)) !== canon(o.extra)) applyExtra(d, o.extra);
@@ -444,6 +461,7 @@
         if (diff.length) exclusive(() => applyFn(d, o, diff)).then(() => { fnTries = 0; }, (e) => { console.warn("sx fn", e); if (++fnTries < 3) lastKey = ""; }); // tried again at the next check
         return;
       }
+      if (Date.now() - lastWrite >= 3000) settled = key;
       if (Date.now() - lastWrite < 6000) { seen = ""; return; }
       if (document.hidden && !seen && ++resting % 5) return; // in the tray: the full comparison every 10 s is enough
       const lib = load(), p = lib.profiles.find((x) => x.id === lib.active[key]);

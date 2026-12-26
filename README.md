@@ -16,11 +16,11 @@ O contador mostra o total de downloads de todas as versões publicadas.
 
 | Arquivo | SHA-256 |
 |---|---|
-| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (147,7 MB) | `701b4bb47db94654798b4457337216e0248579e7a2d4383ab8b0a7e731d23724` |
+| `AttackShark_v4_setup_3.2.20_sanitizado.exe` (147,7 MB) | `f442c365b095251022dbbe35678eb77e5d156c2aa2b4d2f1370cd470f0487b80` |
 
 Instala em `%LOCALAPPDATA%\Programs\Attack Shark Driver v4`, só para o seu usuário e sem administrador. Requer Windows 10/11 64-bit. O instalador não é assinado, então o SmartScreen pode avisar (*Mais informações → Executar assim mesmo*).
 
-> A release atual (**3.2.20-r7**) inclui todas as funcionalidades exclusivas descritas abaixo.
+> A release atual (**3.2.20-r8**) inclui todas as funcionalidades exclusivas descritas abaixo.
 
 Para conferir o arquivo baixado:
 ```powershell
@@ -52,7 +52,7 @@ Tudo o que existe no driver original continua funcionando. O que segue foi **acr
 - **Seletor “Perfis do teclado”** na página inicial e na de iluminação, com o nome do perfil em uso, nomes editáveis e ajuda (?).
 - **Troca rápida:** menu na bandeja, **atalhos globais** configuráveis (padrão `Ctrl+Alt+1`, `Ctrl+Alt+2`, `Ctrl+Alt+PageDown`) e **aviso na tela** ao trocar (duração e posição configuráveis).
 - **Exportar / importar** (`.json`): perfis salvos, configuração atual, macros e preferências, sem dados de login. Importar só adiciona o que ainda não existe, sem criar cópias.
-- **Perfil completo:** além das teclas, da camada Fn, dos switches e da luz, o perfil guarda a barra de luz, a estabilização do RT, o modo anti-acionamento acidental, a troca WASD/setas e a taxa de resposta. Tudo acompanha a troca de perfil, e um ajuste feito logo antes de fechar o app também é salvo.
+- **Perfil completo:** além das teclas, da camada Fn, dos switches e da luz, o perfil guarda a barra de luz, a estabilização do RT, o modo anti-acionamento acidental, a troca WASD/setas e a taxa de resposta. Tudo acompanha a troca de perfil, e um ajuste feito logo antes de trocar de perfil ou de fechar o app também é salvo.
 - **Proteção contra restaurar de fábrica:** o botão pede confirmação, e a gravação automática não copia o teclado zerado para os perfis salvos.
 - Preferências e perfis são gravados em disco na hora e **sobrevivem a desligar o computador**.
 

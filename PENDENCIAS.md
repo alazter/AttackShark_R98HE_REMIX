@@ -51,7 +51,10 @@ Pedidos ainda não feitos ou ainda não confirmados.
 - Erro do driver original: ao gravar um perfil inteiro, os switches iguais aos da última gravação completa não eram enviados, mesmo que tivessem mudado depois. O app mostrava um valor e o teclado tinha outro (`apply_features.cjs`, item 8).
 - Testado no teclado real, com leitura direta: tecla, switch, RT, Fn, luz, barra de luz, estabilização, anti-acionamento e taxa: salvar, trocar de perfil e reabrir. A troca WASD/setas: salvar e trocar de perfil.
 
-- [ ] Salvar também o ajuste feito nos últimos segundos antes de trocar de perfil pelas teclas do próprio teclado.
+- [x] Salvar também o ajuste feito nos últimos segundos antes de trocar de perfil pelas teclas do próprio teclado (r8).
+- [x] Seletor da página inicial, avisos na tela e menu da bandeja mostram o nome do perfil que está no lugar; "Renomear" renomeia esse perfil e Esc cancela (r8).
+- [x] O balão Salvar/Renomear do seletor abria fora da tela com a janela no tamanho padrão (r8).
+- [ ] Duas trocas de perfil em poucos segundos: um ajuste feito entre elas pode se perder (de propósito: a luz do novo perfil ainda está sendo enviada).
 - [ ] Conferir no teclado a troca entre perfis com mais de 8 teclas diferentes na camada Fn (grava o perfil inteiro de uma vez).
 
 ## Propostas a decidir

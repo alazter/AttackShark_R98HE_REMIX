@@ -50,6 +50,9 @@
     return { g, id: String(d.deviceType.id), count: d.deviceType.layer, current: g.板载 };
   }
   const nameOf = (c, id, i) => (c.names[id] && c.names[id][i]) || `${T().profile} ${i + 1}`;
+  // the saved profile that sits in a keyboard place, and the name shown for the place: that profile's, or the place's own nickname when it has none
+  const occupant = (id, i) => { const p = (L()?.occupants() || {})[id + ":" + i]; return p ? (L()?.list() || []).find((x) => x.id === p) : undefined; };
+  const shownName = (c, id, i) => occupant(id, i)?.name || nameOf(c, id, i);
   const mine = (id) => (L() ? L().list().filter((p) => p.deviceId === id) : []);
 
   function notify(c, title, subtitle, icon = "profile") {
@@ -144,7 +147,7 @@
     pressBusy = true;
     try {
       const c = cfg(), t = T();
-      const show = (i) => notify(c, nameOf(c, d.id, i), `${t.active} · ${i + 1}/${d.count}`);
+      const show = (i) => notify(c, shownName(c, d.id, i), `${t.active} · ${i + 1}/${d.count}`);
       if (onlyShow || d.count < 2 || L()?.working) { show(d.current); return; }
       const next = (d.current + 1) % d.count;
       if (seen) seen.current = next; // sync() must not show a second notice for this change
@@ -218,7 +221,7 @@
     }
     const i = Number(target), k = GT();
     if (i !== d.current) { if (seen) seen.current = i; switchTo(i); }
-    if (c.overlay) notify(c, nameOf(c, d.id, i), (kind === "start" ? k.started : k.ended).replace("{g}", game));
+    if (c.overlay) notify(c, shownName(c, d.id, i), (kind === "start" ? k.started : k.ended).replace("{g}", game));
   }
   // Back to what was there before the game. A rule for a keyboard profile only moved the keyboard to another place, so going back only moves it again:
   // writing the old saved profile here would replace the game's own profile. It is written only when a saved profile was written for the game.
@@ -283,7 +286,7 @@
   // settings section of the "Profiles and shortcuts" window
   function gamesSection(c, d) {
     const k = GT();
-    const targets = () => [...Array.from({ length: d.count }, (_, i) => [String(i), nameOf(c, d.id, i)]), ...mine(d.id).map((p) => ["saved:" + p.id, `${p.name} (${k.saved})`])];
+    const targets = () => [...Array.from({ length: d.count }, (_, i) => [String(i), shownName(c, d.id, i)]), ...mine(d.id).map((p) => ["saved:" + p.id, `${p.name} (${k.saved})`])];
     const select = (opts, value, onChange) => {
       const s = el("select"); for (const [v, label] of opts) s.append(el("option", { value: v, textContent: label, selected: String(v) === String(value) }));
       s.addEventListener("change", () => onChange(s.value)); return s;
@@ -398,7 +401,7 @@
     else if (seen.current !== d.current) {
       const settled = Date.now() - seen.since > 8000; // ignore the changes made while the device loads
       seen.current = d.current;
-      if (settled && c.overlay) notify(c, nameOf(c, d.id, d.current), t.active);
+      if (settled && c.overlay) notify(c, shownName(c, d.id, d.current), t.active);
     }
     const list = mine(d.id), activeId = L()?.activeId() || "";
     const hotkeys = [];
@@ -409,7 +412,7 @@
     }
     const data = {
       menu: t.menu, next: t.next, config: t.config, savedMenu: t.savedMenu, hotkeys,
-      items: Array.from({ length: d.count }, (_, i) => ({ target: i, label: nameOf(c, d.id, i), checked: i === d.current, accelerator: c.hotkeys ? c.keys[i] || "" : "" })),
+      items: Array.from({ length: d.count }, (_, i) => ({ target: i, label: shownName(c, d.id, i), checked: i === d.current, accelerator: c.hotkeys ? c.keys[i] || "" : "" })),
       saved: list.map((p) => ({ target: "saved:" + p.id, label: p.name, checked: p.id === activeId, accelerator: c.hotkeys ? p.shortcut || "" : "" })),
     };
     const text = JSON.stringify(data);
@@ -456,7 +459,7 @@
     let d = device(); if (!d) return;
     const t = T(); let c = cfg();
     // name of the profile that is in a place of the keyboard (the place's own fixed name only when nothing is saved there)
-    const activeName = (i) => { const id = (L()?.occupants() || {})[d.id + ":" + i]; return ((L()?.list() || []).find((p) => p.id === id) || {}).name || nameOf(c, d.id, i); };
+    const activeName = (i) => shownName(c, d.id, i);
     const warn = el("div", { className: "sx-warn" });
     const status = el("div", { className: "sx-status" });
     const say = (text, bad = false) => { status.textContent = text; status.classList.toggle("bad", bad); };
@@ -571,7 +574,7 @@
     const position = el("select");
     for (const [value, label] of Object.entries(t.pos)) position.append(el("option", { value, textContent: label, selected: value === c.position }));
     position.addEventListener("change", () => { c.position = position.value; save(c); });
-    const test = button(t.test, () => notify(cfg(), nameOf(cfg(), d.id, d.g.板载), t.active));
+    const test = button(t.test, () => notify(cfg(), shownName(cfg(), d.id, d.g.板载), t.active));
 
     /* backup */
     const doExport = button(t.export, () => run(t.saving, () => L().exportToFile(t.backup, (i) => nameOf(cfg(), (device() || {}).id, i)), (file) => (file ? t.exported + file : "")));
@@ -703,6 +706,13 @@
   const selT = () => SEL_TXT[lang() === "pt" ? "pt" : "en"];
   const KB_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/></svg>';
   let menuIndex = -1, menuAt = 0, selTip = null;
+  // the vendor's "Save" bubble opens to the right of the three dots, which is outside the window when the list is close to its edge: moved below the row
+  function keepMenuInside() {
+    const box = doc.querySelector("body .more-menu")?.parentElement; if (!box || box.style.position !== "fixed") return;
+    const r = box.getBoundingClientRect(); if (!r.width || r.right <= innerWidth - 4) return;
+    const lab = [...doc.querySelectorAll(".sx-pname:not(.sx-pname-c)")][menuIndex], row = lab && rowOf(lab);
+    box.style.left = Math.round(innerWidth - r.width - 12) + "px"; if (row) box.style.top = Math.round(row.getBoundingClientRect().bottom + 2) + "px";
+  }
   const rowOf = (span) => span.closest('div[style*="padding: 8px 12px"]');
   function showName(host, text, cls) { // host = the vendor element whose text is hidden; my label sits over it
     const sel = ":scope > ." + cls.trim().split(/\s+/).join("."); // "a b" must become ".a.b": the class list as it is never matched, so a new copy was added on every pass
@@ -730,9 +740,10 @@
         row.dataset.sxRow = "1";
         const ic = doc.createElement("span"); ic.className = "sx-rowicon"; ic.title = selT().fw; ic.innerHTML = KB_SVG; row.appendChild(ic);
         row.addEventListener("pointerdown", (e) => { if (e.target.closest('div[style*="border-radius: 50%"]')) { menuIndex = [...row.parentElement.parentElement.children].indexOf(row.parentElement); menuAt = Date.now(); } }, true);
+        row.addEventListener("click", (e) => { if (e.target.closest('div[style*="border-radius: 50%"]')) for (const ms of [0, 60, 250]) setTimeout(keepMenuInside, ms); }, true);
       }
       sp.classList.add("sx-vhide"); const lab = row.querySelector(":scope > .sx-pname") || row.appendChild(Object.assign(doc.createElement("span"), { className: "sx-pname" }));
-      const nm = nameOf(c, dv.id, i); if (lab.textContent !== nm && !lab.querySelector("input")) lab.textContent = nm;
+      const nm = shownName(c, dv.id, i); if (lab.textContent !== nm && !lab.querySelector("input")) lab.textContent = nm;
     });
     // under the keyboard's own profiles: every profile saved on the computer (click = it is written to the keyboard's current slot,
     // the setup that was there is saved back to its own profile first) and "+ New profile"
@@ -815,7 +826,7 @@
     const sel = doc.querySelector("[data-sx-profsel] div[style*=\"width: 130px\"] > span");
     if (sel && /^(Perfil|Profile)\s?\d$/i.test(sel.textContent.trim()) || sel?.parentElement.querySelector(":scope > .sx-pname-c")) {
       const cur = Number.isInteger(dv.current) ? dv.current : 0;
-      sel.classList.add("sx-vhide"); showName(sel.parentElement, nameOf(c, dv.id, cur), "sx-pname sx-pname-c");
+      sel.classList.add("sx-vhide"); showName(sel.parentElement, shownName(c, dv.id, cur), "sx-pname sx-pname-c");
     }
     // "Rename" next to the vendor "Save" bubble
     // (searching every element of the page for the "Save" bubble took over a second per pass: only while a row's menu was just opened)
@@ -827,7 +838,7 @@
         const b = save.cloneNode(false); b.className = (save.className || "") + " sx-rename"; b.textContent = selT().rename;
         b.style.marginTop = "6px"; b.style.display = "block";
         b.addEventListener("click", (e) => { e.stopPropagation(); startRename(menuIndex); });
-        save.after(b);
+        save.after(b); keepMenuInside();
       }
     }
     // the "?" help beside the selector
@@ -853,11 +864,14 @@
   function startRename(i) {
     const dv = device(); if (!dv || i < 0) return;
     const lists = [...doc.querySelectorAll(".sx-pname")].filter((l) => !l.classList.contains("sx-pname-c")), lab = lists[i]; if (!lab) return;
-    const c = cfg(), input = doc.createElement("input"); input.className = "sx-pname-edit"; input.value = nameOf(c, dv.id, i); input.maxLength = 24;
+    const c = cfg(), input = doc.createElement("input"); input.className = "sx-pname-edit"; const held = occupant(dv.id, i); input.value = shownName(c, dv.id, i); input.maxLength = 24;
     lab.textContent = ""; lab.appendChild(input); input.focus(); input.select();
+    let over = false; // taking the box away also sends "blur", which must not save after Esc
     const done = (ok) => {
-      if (ok) { const cc = cfg(); cc.names[dv.id] = cc.names[dv.id] || {}; const v = input.value.trim(); cc.names[dv.id][i] = v === `${T().profile} ${i + 1}` ? "" : v; save(cc); }
-      lab.textContent = nameOf(cfg(), dv.id, i);
+      if (over) return; over = true;
+      if (ok && held) { if (input.value.trim() && input.value.trim() !== held.name) { try { L().rename(held.id, input.value); } catch (er) { console.warn("sx profile", er); } } } // the name shown is the saved profile's
+      else if (ok) { const cc = cfg(); cc.names[dv.id] = cc.names[dv.id] || {}; const v = input.value.trim(); cc.names[dv.id][i] = v === `${T().profile} ${i + 1}` ? "" : v; save(cc); }
+      lab.textContent = shownName(cfg(), dv.id, i);
     };
     input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") done(true); else if (e.key === "Escape") done(false); });
     input.addEventListener("blur", () => done(true)); input.addEventListener("click", (e) => e.stopPropagation());
@@ -876,8 +890,8 @@
       doc.addEventListener("click", () => lightSel && lightSel.classList.remove("open"));
       doc.body.appendChild(lightSel);
     }
-    const c = cfg(), occ = (L() && L().occupants && L().occupants()) || {}, lib = (L() && L().list()) || [];
-    const nm = (i) => { const p = lib.find((q) => q.id === occ[dv.id + ":" + i]); return (p && p.name) || nameOf(c, dv.id, i); };
+    const c = cfg();
+    const nm = (i) => shownName(c, dv.id, i);
     const names = Array.from({ length: dv.count }, (_, i) => nm(i)), sig = dv.current + "|" + names.join("\u0001");
     if (sig !== lightSig) {
       lightSig = sig; lightSel.querySelector(".cur span").textContent = names[dv.current] || "";
